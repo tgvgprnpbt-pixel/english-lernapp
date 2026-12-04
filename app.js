@@ -44,10 +44,12 @@ function updateStats() {
   $("streak").textContent = state.streak;
   $("score").textContent = state.score;
 }
+
 function save() {
   localStorage.setItem(KEY, JSON.stringify(state));
   updateStats();
 }
+
 function updateStreak() {
   const today = new Date().toDateString();
   if (state.lastDay === today) return;
@@ -56,6 +58,7 @@ function updateStreak() {
   state.lastDay = today;
   save();
 }
+
 function speak(text) {
   if (!("speechSynthesis" in window)) return;
   const u = new SpeechSynthesisUtterance(text);
@@ -64,13 +67,15 @@ function speak(text) {
   speechSynthesis.cancel();
   speechSynthesis.speak(u);
 }
+
 function shuffle(arr) {
   return [...arr].sort(() => Math.random() - 0.5);
 }
 
-// Karteikarten
+// ---------- Karteikarten ----------
 const cat = $("category");
-let current = null, flipped = false;
+let current = null;
+let flipped = false;
 
 Object.keys(DATA).forEach(name => {
   const o = document.createElement("option");
@@ -94,16 +99,23 @@ function renderCard() {
   const n = list.filter(w => state.known[w.en]).length;
   $("card-progress").textContent = n + " / " + list.length + " gelernt";
 }
+
 function nextCard() {
   const p = DATA[cat.value].filter(w => !state.known[w.en]);
   current = p.length ? p[Math.floor(Math.random() * p.length)] : null;
   flipped = false;
   renderCard();
 }
+
 $("card").addEventListener("click", () => {
-  if (current) { flipped = !flipped; renderCard(); }
+  if (current) {
+    flipped = !flipped;
+    renderCard();
+  }
 });
-$("speak-card").addEventListener("click", () => { if (current) speak(current.en); });
+$("speak-card").addEventListener("click", () => {
+  if (current) speak(current.en);
+});
 $("again").addEventListener("click", nextCard);
 $("known").addEventListener("click", () => {
   if (!current) return;
@@ -114,41 +126,12 @@ $("known").addEventListener("click", () => {
 });
 cat.addEventListener("change", nextCard);
 
-// Quiz
+// ---------- Quiz ----------
 function newQuestion() {
   const all = Object.values(DATA).flat();
   const q = all[Math.floor(Math.random() * all.length)];
   const wrong = shuffle(all.filter(w => w.en !== q.en)).slice(0, 3);
+
   $("quiz-question").textContent = "Was bedeutet „" + q.en + "“?";
   $("quiz-feedback").textContent = "";
-  $("quiz-options").innerHTML = "";
-  speak(q.en);
-  shuffle([q, ...wrong]).forEach(o => {
-    const b = document.createElement("button");
-    b.textContent = o.de;
-    b.addEventListener("click", () => {
-      const all = $("quiz-options").querySelectorAll("button");
-      all.forEach(x => (x.disabled = true));
-      if (o.en === q.en) {
-        b.classList.add("correct");
-        $("quiz-feedback").textContent = "✅ Richtig! +10 Punkte";
-        state.score += 10;
-        save();
-      } else {
-        b.classList.add("wrong");
-        $("quiz-feedback").textContent = "❌ Falsch. Richtig ist: " + q.de;
-        all.forEach(x => { if (x.textContent === q.de) x.classList.add("correct"); });
-      }
-    });
-    $("quiz-options").appendChild(b);
-  });
-}
-$("quiz-next").addEventListener("click", newQuestion);
-
-// Tabs
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-    btn.classList.add("active");
-    $(btn.dataset.tab).classList.add("active");
+  $("quiz-options
