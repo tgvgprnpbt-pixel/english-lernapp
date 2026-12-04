@@ -42,5 +42,36 @@ const AutoVocab = {
             "https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(word)
           );
           let example = "";
-          for (const entry of dict)
-            for (const m of entry.mean
+          outer:
+          for (const entry of dict) {
+            for (const m of (entry.meanings || [])) {
+              for (const d of (m.definitions || [])) {
+                if (d.example) { example = d.example; break outer; }
+              }
+            }
+          }
+          if (!example) continue;
+
+          // 2) Deutsche Übersetzung holen
+          const tr = await this.getJson(
+            "https://api.mymemory.translated.net/get?q=" +
+            encodeURIComponent(word) + "&langpair=en|de"
+          );
+          const de = tr && tr.responseData && tr.responseData.translatedText;
+          if (!de || /MYMEMORY/i.test(de)) continue;
+          if (de.toLowerCase() === word.toLowerCase()) continue;
+
+          const en = word.charAt(0).toUpperCase() + word.slice(1);
+          found.push([en, de, example]);
+          known.add(word.toLowerCase());
+          onStatus("Neues Wort gefunden: " + en + " (" + found.length + "/" + count + ")");
+        } catch (e) {
+          continue;
+        }
+      }
+    }
+
+    if (found.length) this.save(this.load().concat(found));
+    return found;
+  }
+};
