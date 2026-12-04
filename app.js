@@ -1,191 +1,119 @@
-const DATA = {
-  "Begrüßung": [
-    { en: "Hello", de: "Hallo", ex: "Hello, how are you?" },
-    { en: "Goodbye", de: "Auf Wiedersehen", ex: "Goodbye, see you tomorrow." },
-    { en: "Thank you", de: "Danke", ex: "Thank you very much." }
-  ],
-  "Essen & Trinken": [
-    { en: "Water", de: "Wasser", ex: "I would like a glass of water." },
-    { en: "Bread", de: "Brot", ex: "I eat bread for breakfast." },
-    { en: "Coffee", de: "Kaffee", ex: "I drink coffee in the morning." }
-  ],
-  "Alltag": [
-    { en: "House", de: "Haus", ex: "My house is small." },
-    { en: "Work", de: "Arbeit", ex: "I go to work by bus." },
-    { en: "Friend", de: "Freund/in", ex: "She is my friend." }
-  ],
-  "Zahlen": [
-    { en: "One", de: "Eins", ex: "I have one brother." },
-    { en: "Two", de: "Zwei", ex: "Two coffees, please." },
-    { en: "Three", de: "Drei", ex: "I have three books." }
-  ]
-};
+(function () {
+  const PROG_KEY = "vocab_known";
+  const $ = id => document.getElementById(id);
 
-const PHRASES = [
-  { en: "My name is ...", de: "Mein Name ist ..." },
-  { en: "How are you?", de: "Wie geht es dir?" },
-  { en: "I don't understand.", de: "Ich verstehe nicht." },
-  { en: "Where is the station?", de: "Wo ist der Bahnhof?" },
-  { en: "Nice to meet you.", de: "Schön, dich kennenzulernen." }
-];
+  const elEn = $("en"), elDe = $("de"), elEx = $("ex");
+  const elBack = $("back"), elHint = $("hint");
+  const elStats = $("stats"), elStatus = $("status");
 
-const $ = id => document.getElementById(id);
-const KEY = "english_starter_state";
-let state = null;
-try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-if (!state) state = { score: 0, streak: 0, lastDay: null, known: {} };
+  let current = null;
+  let flipped = false;
+  let loading = false;
 
-function updateStats() {
-  $("streak").textContent = state.streak;
-  $("score").textContent = state.score;
-}
-function save() {
-  localStorage.setItem(KEY, JSON.stringify(state));
-  updateStats();
-}
-function updateStreak() {
-  const today = new Date().toDateString();
-  if (state.lastDay === today) return;
-  const yesterday = new Date(Date.now() - 86400000).toDateString();
-  state.streak = state.lastDay === yesterday ? state.streak + 1 : 1;
-  state.lastDay = today;
-  save();
-}
-function speak(text) {
-  if (!("speechSynthesis" in window)) return;
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "en-US";
-  u.rate = 0.9;
-  speechSynthesis.cancel();
-  speechSynthesis.speak(u);
-}
-function shuffle(arr) {
-  return [...arr].sort(() => Math.random() - 0.5);
-}
-
-// Karteikarten
-const cat = $("category");
-let current = null;
-let flipped = false;
-
-Object.keys(DATA).forEach(name => {
-  const o = document.createElement("option");
-  o.value = name;
-  o.textContent = name;
-  cat.appendChild(o);
-});
-
-function renderCard() {
-  if (!current) {
-    $("card-text").textContent = "🎉 Alle Karten gelernt!";
-    $("card-example").textContent = "Wähle eine andere Kategorie.";
-  } else if (flipped) {
-    $("card-text").textContent = current.de;
-    $("card-example").textContent = "";
-  } else {
-    $("card-text").textContent = current.en;
-    $("card-example").textContent = current.ex;
+  function getKnown() {
+    try { return new Set(JSON.parse(localStorage.getItem(PROG_KEY)) || []); }
+    catch (e) { return new Set(); }
   }
-  const list = DATA[cat.value];
-  const n = list.filter(w => state.known[w.en]).length;
-  $("card-progress").textContent = n + " / " + list.length + " gelernt";
-}
-function nextCard() {
-  const p = DATA[cat.value].filter(w => !state.known[w.en]);
-  current = p.length ? p[Math.floor(Math.random() * p.length)] : null;
-  flipped = false;
-  renderCard();
-}
-$("card").addEventListener("click", () => {
-  if (current) { flipped = !flipped; renderCard(); }
-});
-$("speak-card").addEventListener("click", () => {
-  if (current) speak(current.en);
-});
-$("again").addEventListener("click", nextCard);
-$("known").addEventListener("click", () => {
-  if (!current) return;
-  state.known[current.en] = true;
-  state.score += 5;
-  save();
-  nextCard();
-});
-cat.addEventListener("change", nextCard);
+  function saveKnown(set) {
+    localStorage.setItem(PROG_KEY, JSON.stringify([...set]));
+  }
 
-// Quiz
-function newQuestion() {
-  const words = Object.values(DATA).flat();
-  const q = words[Math.floor(Math.random() * words.length)];
-  const wrong = shuffle(words.filter(w => w.en !== q.en)).slice(0, 3);
-  const box = $("quiz-options");
-  $("quiz-question").textContent = "Was bedeutet „" + q.en + "“?";
-  $("quiz-feedback").textContent = "";
-  box.innerHTML = "";
-  speak(q.en);
-  shuffle([q, ...wrong]).forEach(o => {
-    const b = document.createElement("button");
-    b.textContent = o.de;
-    b.addEventListener("click", () => {
-      const btns = box.querySelectorAll("button");
-      btns.forEach(x => (x.disabled = true));
-      if (o.en === q.en) {
-        b.classList.add("correct");
-        $("quiz-feedback").textContent = "✅ Richtig! +10 Punkte";
-        state.score += 10;
-        save();
-      } else {
-        b.classList.add("wrong");
-        $("quiz-feedback").textContent = "❌ Falsch. Richtig ist: " + q.de;
-        btns.forEach(x => { if (x.textContent === q.de) x.classList.add("correct"); });
-      }
-    });
-    box.appendChild(b);
-  });
-}
-$("quiz-next").addEventListener("click", newQuestion);
+  function allWords() {
+    let list = (typeof STARTER !== "undefined") ? STARTER.slice() : [];
+    if (typeof AutoVocab !== "undefined") list = list.concat(AutoVocab.load());
+    return list;
+  }
 
-// Tabs
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-    btn.classList.add("active");
-    $(btn.dataset.tab).classList.add("active");
-    if (btn.dataset.tab === "quiz") newQuestion();
-  });
-});
+  function unknownWords() {
+    const known = getKnown();
+    return allWords().filter(w => !known.has(w[0]));
+  }
 
-// Sätze
-PHRASES.forEach(p => {
-  const li = document.createElement("li");
-  const text = document.createElement("div");
-  text.innerHTML = "<strong></strong><br><small></small>";
-  text.querySelector("strong").textContent = p.en;
-  text.querySelector("small").textContent = p.de;
-  const b = document.createElement("button");
-  b.textContent = "🔊";
-  b.addEventListener("click", () => speak(p.en));
-  li.appendChild(text);
-  li.appendChild(b);
-  $("phrase-list").appendChild(li);
-});
+  function updateStats() {
+    const total = allWords().length;
+    const known = getKnown().size;
+    elStats.textContent = "Gelernt: " + known + " von " + total + " Wörtern";
+  }
 
-// Dark Mode
-const themeBtn = $("theme-toggle");
-function updateThemeIcon() {
-  const dark = document.documentElement.getAttribute("data-theme") === "dark";
-  themeBtn.textContent = dark ? "☀️" : "🌙";
-}
-themeBtn.addEventListener("click", () => {
-  const dark = document.documentElement.getAttribute("data-theme") === "dark";
-  const next = dark ? "light" : "dark";
-  document.documentElement.setAttribute("data-theme", next);
-  localStorage.setItem("english_starter_theme", next);
-  updateThemeIcon();
-});
+  function showCard() {
+    const open = unknownWords();
+    flipped = false;
+    elBack.classList.add("hidden");
+    elHint.style.display = "";
 
-// Start
-updateStats();
-updateStreak();
-nextCard();
-updateThemeIcon();
+    if (open.length === 0) {
+      current = null;
+      elEn.textContent = "Alles gelernt! 🎉";
+      elHint.style.display = "none";
+      updateStats();
+      loadMore();
+      return;
+    }
+
+    let pool = open;
+    if (current && open.length > 1) {
+      pool = open.filter(w => w[0] !== current[0]);
+    }
+    current = pool[Math.floor(Math.random() * pool.length)];
+
+    elEn.textContent = current[0];
+    elDe.textContent = current[1];
+    elEx.textContent = current[2] || "";
+    updateStats();
+
+    if (open.length < 5) loadMore();
+  }
+
+  function flip() {
+    if (!current) return;
+    flipped = !flipped;
+    elBack.classList.toggle("hidden", !flipped);
+    elHint.style.display = flipped ? "none" : "";
+  }
+
+  function markKnown() {
+    if (!current) return;
+    const known = getKnown();
+    known.add(current[0]);
+    saveKnown(known);
+    showCard();
+  }
+
+  function again() {
+    if (!current) return;
+    showCard();
+  }
+
+  function speak() {
+    if (!current || !("speechSynthesis" in window)) return;
+    const u = new SpeechSynthesisUtterance(current[0]);
+    u.lang = "en-US";
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  }
+
+  async function loadMore() {
+    if (loading || typeof AutoVocab === "undefined") return;
+    loading = true;
+    elStatus.textContent = "Suche neue Wörter…";
+    try {
+      const found = await AutoVocab.fetchNew(5, msg => { elStatus.textContent = msg; });
+      elStatus.textContent = found.length
+        ? found.length + " neue Wörter hinzugefügt."
+        : "Keine neuen Wörter gefunden. Bitte später erneut versuchen.";
+    } catch (e) {
+      elStatus.textContent = "Neue Wörter konnten nicht geladen werden (keine Verbindung?).";
+    }
+    loading = false;
+    updateStats();
+    if (!current) showCard();
+  }
+
+  $("card").addEventListener("click", flip);
+  $("btnKnown").addEventListener("click", markKnown);
+  $("btnAgain").addEventListener("click", again);
+  $("btnSpeak").addEventListener("click", speak);
+  $("btnMore").addEventListener("click", loadMore);
+
+  showCard();
+})();
