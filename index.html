@@ -3,59 +3,49 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>English Starter</title>
-  <link rel="stylesheet" href="style.css">
-  <script>
-    (function () {
-      var saved = localStorage.getItem("english_starter_theme");
-      var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      document.documentElement.setAttribute("data-theme", saved || (dark ? "dark" : "light"));
-    })();
-  </script>
+  <title>Englisch Vokabeltrainer</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background:#f2f4f8; margin:0; padding:20px; display:flex; justify-content:center; }
+    .app { width:100%; max-width:480px; }
+    h1 { text-align:center; font-size:1.4rem; }
+    .card { background:#fff; border-radius:16px; padding:30px 20px; box-shadow:0 4px 14px rgba(0,0,0,.08); text-align:center; cursor:pointer; min-height:160px; }
+    #en { font-size:2rem; font-weight:700; margin-bottom:10px; }
+    #de { font-size:1.4rem; color:#1a73e8; margin-top:15px; }
+    #ex { font-style:italic; color:#555; margin-top:10px; }
+    .hidden { display:none; }
+    .row { display:flex; gap:10px; margin-top:15px; }
+    button { flex:1; padding:12px; border:0; border-radius:10px; font-size:1rem; cursor:pointer; }
+    #btnKnown { background:#34a853; color:#fff; }
+    #btnAgain { background:#ea4335; color:#fff; }
+    #btnMore, #btnSpeak { background:#e0e3ea; }
+    #stats, #status { text-align:center; margin-top:12px; color:#666; font-size:.9rem; }
+  </style>
 </head>
 <body>
-  <header>
-    <button id="theme-toggle" aria-label="Design wechseln">🌙</button>
-    <h1>🇬🇧 English Starter</h1>
-    <div class="stats">
-      🔥 Serie: <span id="streak">0</span> Tage &nbsp;|&nbsp; ⭐ Punkte: <span id="score">0</span>
+  <div class="app">
+    <h1>Englisch Vokabeltrainer</h1>
+    <div class="card" id="card">
+      <div id="en">Lade…</div>
+      <div id="back" class="hidden">
+        <div id="de"></div>
+        <div id="ex"></div>
+      </div>
+      <p id="hint" style="color:#999;font-size:.85rem">Tippe auf die Karte, um die Lösung zu sehen</p>
     </div>
-  </header>
+    <div class="row">
+      <button id="btnAgain">Nochmal</button>
+      <button id="btnKnown">Gewusst</button>
+    </div>
+    <div class="row">
+      <button id="btnSpeak">🔊 Aussprache</button>
+      <button id="btnMore">Neue Wörter laden</button>
+    </div>
+    <div id="stats"></div>
+    <div id="status"></div>
+  </div>
 
-  <nav>
-    <button class="tab-btn active" data-tab="cards">Karteikarten</button>
-    <button class="tab-btn" data-tab="quiz">Quiz</button>
-    <button class="tab-btn" data-tab="phrases">Sätze</button>
-  </nav>
-
-  <main>
-    <section id="cards" class="tab active">
-      <select id="category"></select>
-      <div id="card" class="card">
-        <span id="card-text">Lädt ...</span>
-        <small id="card-example"></small>
-      </div>
-      <p id="card-progress" style="text-align:center"></p>
-      <div class="row">
-        <button id="speak-card">🔊 Anhören</button>
-        <button id="again">Nochmal</button>
-        <button id="known">Gewusst ✔️</button>
-      </div>
-    </section>
-
-    <section id="quiz" class="tab">
-      <h2 id="quiz-question"></h2>
-      <div id="quiz-options"></div>
-      <p id="quiz-feedback"></p>
-      <button id="quiz-next">Nächste Frage</button>
-    </section>
-
-    <section id="phrases" class="tab">
-      <ul id="phrase-list"></ul>
-    </section>
-  </main>
-
-  <footer>Viel Erfolg beim Lernen!</footer>
+  <script src="vocab.js"></script>
+  <script src="auto.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
