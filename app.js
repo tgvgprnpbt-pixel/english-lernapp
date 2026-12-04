@@ -127,4 +127,64 @@
     fillOptions($("qOpts"), shuffle([w[1]].concat(wrong)), w[1], $("qFb"), $("qNext"), 10);
   }
 
-  /* ---------
+function sentence() {
+    locked = false;
+    $("sFb").textContent = "";
+    $("sNext").classList.add("hidden");
+    const re = w => new RegExp("\\b" + esc(w[0]) + "\\b", "i");
+    const list = all().filter(w => w[2] && re(w).test(w[2]));
+    if (list.length < 2) {
+      $("sText").textContent = "Noch zu wenige Beispielsätze.";
+      $("sHint").textContent = "";
+      $("sOpts").innerHTML = "";
+      return;
+    }
+    const w = rnd(list);
+    $("sText").textContent = w[2].replace(re(w), "___");
+    $("sHint").textContent = "Tipp: " + w[1];
+    const wrong = shuffle(list.filter(x => x[0] !== w[0])).slice(0, 3).map(x => x[0]);
+    fillOptions($("sOpts"), shuffle([w[0]].concat(wrong)), w[0], $("sFb"), $("sNext"), 15);
+  }
+
+  /* ---------- Tabs ---------- */
+  function setMode(m) {
+    mode = m;
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.mode === m));
+    $("secCards").classList.toggle("hidden", m !== "cards");
+    $("secQuiz").classList.toggle("hidden", m !== "quiz");
+    $("secSent").classList.toggle("hidden", m !== "sent");
+    if (m === "cards") showCard();
+    else if (m === "quiz") quiz();
+    else sentence();
+  }
+
+  /* ---------- Neue Wörter ---------- */
+  async function loadMore() {
+    if (loading || typeof AutoVocab === "undefined") return;
+    loading = true;
+    $("status").textContent = "Suche neue Wörter…";
+    try {
+      const f = await AutoVocab.fetchNew(5, m => { $("status").textContent = m; });
+      $("status").textContent = f.length
+        ? f.length + " neue Wörter hinzugefügt."
+        : "Keine neuen Wörter gefunden. Bitte später erneut versuchen.";
+    } catch (e) {
+      $("status").textContent = "Neue Wörter konnten nicht geladen werden.";
+    }
+    loading = false;
+    hud();
+    if (!current && mode === "cards" && unknown().length > 0) showCard();
+  }
+
+  /* ---------- Start ---------- */
+  $("card").onclick = flip;
+  $("btnKnown").onclick = known;
+  $("btnAgain").onclick = showCard;
+  $("btnSpeak").onclick = speak;
+  $("btnMore").onclick = loadMore;
+  $("qNext").onclick = quiz;
+  $("sNext").onclick = sentence;
+  document.querySelectorAll(".tab").forEach(t => { t.onclick = () => setMode(t.dataset.mode); });
+  hud();
+  showCard();
+})();
