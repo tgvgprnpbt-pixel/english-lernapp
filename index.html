@@ -1,51 +1,92 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Englisch Vokabeltrainer</title>
-  <style>
-    body { font-family: system-ui, sans-serif; background:#f2f4f8; margin:0; padding:20px; display:flex; justify-content:center; }
-    .app { width:100%; max-width:480px; }
-    h1 { text-align:center; font-size:1.4rem; }
-    .card { background:#fff; border-radius:16px; padding:30px 20px; box-shadow:0 4px 14px rgba(0,0,0,.08); text-align:center; cursor:pointer; min-height:160px; }
-    #en { font-size:2rem; font-weight:700; margin-bottom:10px; }
-    #de { font-size:1.4rem; color:#1a73e8; margin-top:15px; }
-    #ex { font-style:italic; color:#555; margin-top:10px; }
-    .hidden { display:none; }
-    .row { display:flex; gap:10px; margin-top:15px; }
-    button { flex:1; padding:12px; border:0; border-radius:10px; font-size:1rem; cursor:pointer; }
-    #btnKnown { background:#34a853; color:#fff; }
-    #btnAgain { background:#ea4335; color:#fff; }
-    #btnMore, #btnSpeak { background:#e0e3ea; }
-    #stats, #status { text-align:center; margin-top:12px; color:#666; font-size:.9rem; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Englisch Vokabeltrainer</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#f2f4f8;margin:0;padding:16px;display:flex;justify-content:center}
+.app{width:100%;max-width:480px}
+h1{text-align:center;font-size:1.4rem;margin:0 0 10px}
+.hud,.card{background:#fff;border-radius:16px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.hud{padding:12px 16px;margin-bottom:12px}
+.hudrow{display:flex;justify-content:space-between;font-weight:700}
+.bar{background:#e0e3ea;height:12px;border-radius:6px;margin-top:8px;overflow:hidden}
+#barFill{background:linear-gradient(90deg,#fbbc04,#34a853);height:100%;width:0;transition:width .4s}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tab{flex:1;padding:10px 4px;background:#e0e3ea}
+.tab.active{background:#1a73e8;color:#fff}
+.card{padding:26px 18px;text-align:center;min-height:150px}
+#card{cursor:pointer}
+.big{font-size:1.9rem;font-weight:700;margin-bottom:8px}
+#de{font-size:1.4rem;color:#1a73e8;margin-top:14px}
+#ex{font-style:italic;color:#555;margin-top:10px}
+.hint{color:#999;font-size:.85rem}
+.hidden{display:none}
+.row{display:flex;gap:10px;margin-top:12px}
+button{padding:12px;border:0;border-radius:10px;font-size:1rem;cursor:pointer}
+.row button{flex:1}
+#btnKnown{background:#34a853;color:#fff}
+#btnAgain{background:#ea4335;color:#fff}
+#btnMore,#btnSpeak,.next{background:#e0e3ea}
+.next{width:100%;margin-top:12px}
+.opts{display:grid;gap:10px;margin-top:14px}
+.opt{background:#f2f4f8;border:2px solid #d5d9e2}
+.opt.ok{background:#d7f5df;border-color:#34a853}
+.opt.bad{background:#fddcd9;border-color:#ea4335}
+.fb{margin-top:10px;font-weight:700;min-height:1.2em}
+#stats,#status{text-align:center;margin-top:10px;color:#666;font-size:.9rem}
+#toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#1a73e8;color:#fff;padding:12px 20px;border-radius:12px;font-weight:700;z-index:10}
+</style>
 </head>
 <body>
-  <div class="app">
-    <h1>Englisch Vokabeltrainer</h1>
-    <div class="card" id="card">
-      <div id="en">Lade…</div>
-      <div id="back" class="hidden">
-        <div id="de"></div>
-        <div id="ex"></div>
-      </div>
-      <p id="hint" style="color:#999;font-size:.85rem">Tippe auf die Karte, um die Lösung zu sehen</p>
-    </div>
-    <div class="row">
-      <button id="btnAgain">Nochmal</button>
-      <button id="btnKnown">Gewusst</button>
-    </div>
-    <div class="row">
-      <button id="btnSpeak">🔊 Aussprache</button>
-      <button id="btnMore">Neue Wörter laden</button>
-    </div>
-    <div id="stats"></div>
-    <div id="status"></div>
-  </div>
+<div class="app">
+<h1>Englisch Vokabeltrainer</h1>
+<div class="hud">
+<div class="hudrow"><span>⭐ <span id="points">0</span></span><span>Level <span id="level">1</span></span><span>🔥 <span id="streak">0</span></span></div>
+<div class="bar"><div id="barFill"></div></div>
+</div>
+<div class="tabs">
+<button class="tab active" data-mode="cards">Karteikarten</button>
+<button class="tab" data-mode="quiz">Quiz</button>
+<button class="tab" data-mode="sent">Sätze</button>
+</div>
 
-  <script src="vocab.js"></script>
-  <script src="auto.js"></script>
-  <script src="app.js"></script>
+<div id="secCards">
+<div class="card" id="card">
+<div class="big" id="en">Lade…</div>
+<div id="back" class="hidden"><div id="de"></div><div id="ex"></div></div>
+<p id="hint" class="hint">Tippe auf die Karte, um die Lösung zu sehen</p>
+</div>
+<div class="row"><button id="btnAgain">Nochmal</button><button id="btnKnown">Gewusst (+5)</button></div>
+<div class="row"><button id="btnSpeak">🔊 Aussprache</button></div>
+</div>
+
+<div id="secQuiz" class="hidden"><div class="card">
+<div class="hint">Was heißt das auf Deutsch?</div>
+<div class="big" id="qWord"></div>
+<div class="opts" id="qOpts"></div>
+<div class="fb" id="qFb"></div>
+<button class="next hidden" id="qNext">Weiter ➜</button>
+</div></div>
+
+<div id="secSent" class="hidden"><div class="card">
+<div class="hint">Welches Wort fehlt im Satz?</div>
+<div class="big" id="sText" style="font-size:1.3rem"></div>
+<div class="hint" id="sHint"></div>
+<div class="opts" id="sOpts"></div>
+<div class="fb" id="sFb"></div>
+<button class="next hidden" id="sNext">Weiter ➜</button>
+</div></div>
+
+<div class="row"><button id="btnMore">Neue Wörter laden</button></div>
+<div id="stats"></div>
+<div id="status"></div>
+</div>
+<div id="toast" class="hidden"></div>
+
+<script src="vocab.js"></script>
+<script src="auto.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
