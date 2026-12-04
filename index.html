@@ -2,25 +2,25 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>English Starter – Englisch lernen</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>English Starter</title>
   <link rel="stylesheet" href="style.css">
-<script>
-  (function () {
-    var saved = localStorage.getItem("english_starter_theme");
-    var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    document.documentElement.setAttribute("data-theme", saved || (dark ? "dark" : "light"));
-  })();
-</script>
+  <script>
+    (function () {
+      var saved = localStorage.getItem("english_starter_theme");
+      var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.setAttribute("data-theme", saved || (dark ? "dark" : "light"));
+    })();
+  </script>
 </head>
 <body>
- <header>
-  <button id="theme-toggle" aria-label="Design wechseln">🌙</button>
-  <h1>🇬🇧 English Starter</h1>
-  <div class="stats">
-    🔥 Serie: <span id="streak">0</span> Tage &nbsp;|&nbsp; ⭐ Punkte: <span id="score">0</span>
-  </div>
-</header>
+  <header>
+    <button id="theme-toggle" aria-label="Design wechseln">🌙</button>
+    <h1>🇬🇧 English Starter</h1>
+    <div class="stats">
+      🔥 Serie: <span id="streak">0</span> Tage &nbsp;|&nbsp; ⭐ Punkte: <span id="score">0</span>
+    </div>
+  </header>
 
   <nav>
     <button class="tab-btn active" data-tab="cards">Karteikarten</button>
@@ -29,36 +29,33 @@
   </nav>
 
   <main>
-    <!-- Karteikarten -->
     <section id="cards" class="tab active">
       <select id="category"></select>
-      <div id="card" class="card" title="Zum Umdrehen klicken">
-        <div id="card-text">Klicke auf „Start“</div>
+      <div id="card" class="card">
+        <span id="card-text">Lädt ...</span>
         <small id="card-example"></small>
       </div>
+      <p id="card-progress" style="text-align:center"></p>
       <div class="row">
         <button id="speak-card">🔊 Anhören</button>
-        <button id="again">🔁 Nochmal</button>
-        <button id="known">✅ Gewusst</button>
+        <button id="again">Nochmal</button>
+        <button id="known">Gewusst ✔️</button>
       </div>
-      <p id="card-progress"></p>
     </section>
 
-    <!-- Quiz -->
     <section id="quiz" class="tab">
-      <h2 id="quiz-question">Quiz starten</h2>
+      <h2 id="quiz-question"></h2>
       <div id="quiz-options"></div>
       <p id="quiz-feedback"></p>
       <button id="quiz-next">Nächste Frage</button>
     </section>
 
-    <!-- Sätze -->
     <section id="phrases" class="tab">
       <ul id="phrase-list"></ul>
     </section>
   </main>
 
-  <footer>Lerne täglich 15–30 Minuten – Regelmäßigkeit schlägt Intensität.</footer>
+  <footer>Viel Erfolg beim Lernen!</footer>
   <script src="app.js"></script>
 </body>
 </html>
