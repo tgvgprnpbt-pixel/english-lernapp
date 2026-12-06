@@ -138,6 +138,12 @@
     font-weight: 800;
     margin-bottom: 6px;
     line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  #sText {
+    font-size: 1.3rem;
+    line-height: 1.45;
   }
 
   .speak-inline {
@@ -256,7 +262,7 @@
       <label for="grade-select">Klasse:</label>
       <select id="grade-select"></select>
     </div>
-    <button id="btnDir" title="Abfragerichtung wechseln">EN ➔ DE</button>
+    <button type="button" id="btnDir" title="Abfragerichtung wechseln">EN ➔ DE</button>
   </div>
 
   <div class="hud">
@@ -270,10 +276,10 @@
   </div>
 
   <div class="tabs">
-    <button class="tab active" data-mode="cards">Karten</button>
-    <button class="tab" data-mode="quiz">Quiz</button>
-    <button class="tab" data-mode="write">Schreiben</button>
-    <button class="tab" data-mode="sent">Sätze</button>
+    <button type="button" class="tab active" data-mode="cards">Karten</button>
+    <button type="button" class="tab" data-mode="quiz">Quiz</button>
+    <button type="button" class="tab" data-mode="write">Schreiben</button>
+    <button type="button" class="tab" data-mode="sent">Sätze</button>
   </div>
 
   <!-- Modus 1: Karteikarten -->
@@ -287,11 +293,11 @@
       <p id="hint" class="hint">Tippe auf die Karte, um die Lösung zu sehen</p>
     </div>
     <div class="row">
-      <button id="btnAgain">❌ Nochmal</button>
-      <button id="btnKnown">✅ Gewusst (+5)</button>
+      <button type="button" id="btnAgain">❌ Nochmal</button>
+      <button type="button" id="btnKnown">✅ Gewusst (+5)</button>
     </div>
     <div class="row">
-      <button id="btnSpeak">🔊 Aussprache</button>
+      <button type="button" id="btnSpeak">🔊 Aussprache</button>
     </div>
     <div class="kbd-hint">Tastatur: [Leertaste] Umdrehen • [←] Nochmal • [→] Gewusst • [A] Vorlesen</div>
   </div>
@@ -305,7 +311,7 @@
       </div>
       <div class="opts" id="qOpts"></div>
       <div class="fb" id="qFb"></div>
-      <button class="next hidden" id="qNext">Weiter ➜</button>
+      <button type="button" class="next hidden" id="qNext">Weiter ➜</button>
     </div>
   </div>
 
@@ -317,9 +323,9 @@
         <span id="wWord"></span> <span id="wSpeakIcon" style="font-size:1.2rem">🔊</span>
       </div>
       <input type="text" id="wInput" placeholder="Antwort eintippen…" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <button id="wCheck">Prüfen</button>
+      <button type="button" id="wCheck">Prüfen</button>
       <div class="fb" id="wFb"></div>
-      <button class="next hidden" id="wNext">Weiter ➜</button>
+      <button type="button" class="next hidden" id="wNext">Weiter ➜</button>
     </div>
   </div>
 
@@ -327,23 +333,23 @@
   <div id="secSent" class="hidden">
     <div class="card">
       <div class="hint">Welches Wort fehlt im Satz?</div>
-      <div class="big" id="sText" style="font-size:1.3rem"></div>
+      <div class="big" id="sText"></div>
       <div class="hint" id="sHint"></div>
       <div class="opts" id="sOpts"></div>
       <div class="fb" id="sFb"></div>
-      <button class="next hidden" id="sNext">Weiter ➜</button>
+      <button type="button" class="next hidden" id="sNext">Weiter ➜</button>
     </div>
   </div>
 
   <div class="row">
-    <button id="btnMore">🔄 Neue Wörter laden</button>
+    <button type="button" id="btnMore">🔄 Neue Wörter laden</button>
   </div>
   <div id="stats"></div>
   <div id="status"></div>
   <div id="version" style="text-align:center;margin-top:8px;font-size:0.75rem;color:#9ca3af;">Version 4</div>
 </div>
 
-<div id="toast" class="hidden"></div>
+<div id="toast" class="hidden" role="status" aria-live="polite"></div>
 
 <script src="vocab.js?v=2"></script>
 <script src="auto.js?v=2"></script>
