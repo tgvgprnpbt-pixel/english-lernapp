@@ -8,7 +8,6 @@
 <style>
   :root {
     --primary: #1a73e8;
-    --primary-hover: #1557b0;
     --success: #34a853;
     --danger: #ea4335;
     --bg: #f0f4f8;
@@ -31,10 +30,7 @@
     min-height: 100vh;
   }
 
-  .app {
-    width: 100%;
-    max-width: 480px;
-  }
+  .app { width: 100%; max-width: 480px; }
 
   h1 {
     text-align: center;
@@ -43,7 +39,6 @@
     color: var(--text-main);
   }
 
-  /* Klassenauswahl & Richtung */
   .top-controls {
     display: flex;
     justify-content: space-between;
@@ -77,17 +72,13 @@
     color: var(--text-main);
   }
 
-  /* HUD & Fortschritt */
   .hud, .card {
     background: var(--card-bg);
     border-radius: 18px;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
   }
 
-  .hud {
-    padding: 14px 18px;
-    margin-bottom: 14px;
-  }
+  .hud { padding: 14px 18px; margin-bottom: 14px; }
 
   .hudrow {
     display: flex;
@@ -108,15 +99,10 @@
     background: linear-gradient(90deg, #fbbc04, var(--success));
     height: 100%;
     width: 0;
-    transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: width 0.4s ease;
   }
 
-  /* Tabs */
-  .tabs {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 14px;
-  }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
 
   .tab {
     flex: 1;
@@ -133,7 +119,6 @@
     box-shadow: 0 4px 10px rgba(26, 115, 232, 0.25);
   }
 
-  /* Karten & Inhalte */
   .card {
     padding: 28px 20px;
     text-align: center;
@@ -141,17 +126,11 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    transition: transform 0.15s ease;
   }
 
-  #card {
-    cursor: pointer;
-    user-select: none;
-  }
-
-  #card:active {
-    transform: scale(0.985);
-  }
+  #card { cursor: pointer; user-select: none; }
+  #card:active { transform: scale(0.985); }
 
   .big {
     font-size: 1.9rem;
@@ -166,10 +145,6 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-  }
-
-  #back {
-    animation: fadeIn 0.25s ease;
   }
 
   #de {
@@ -189,20 +164,10 @@
     line-height: 1.4;
   }
 
-  .hint {
-    color: var(--text-muted);
-    font-size: 0.88rem;
-    margin: 6px 0;
-  }
-
+  .hint { color: var(--text-muted); font-size: 0.88rem; margin: 6px 0; }
   .hidden { display: none !important; }
 
-  /* Buttons & Optionen */
-  .row {
-    display: flex;
-    gap: 10px;
-    margin-top: 12px;
-  }
+  .row { display: flex; gap: 10px; margin-top: 12px; }
 
   button {
     padding: 13px 14px;
@@ -211,31 +176,18 @@
     font-size: 1rem;
     font-weight: 600;
     cursor: pointer;
-    transition: transform 0.1s, opacity 0.2s, background-color 0.2s;
+    transition: transform 0.1s, background-color 0.2s;
   }
 
-  button:active {
-    transform: scale(0.97);
-  }
-
-  button:focus-visible, select:focus-visible {
-    outline: 3px solid rgba(26, 115, 232, 0.5);
-    outline-offset: 2px;
-  }
-
+  button:active { transform: scale(0.97); }
   .row button { flex: 1; }
 
   #btnKnown { background: var(--success); color: #fff; }
   #btnAgain { background: var(--danger); color: #fff; }
-  #btnMore, #btnSpeak, .next { background: #e2e8f0; color: var(--text-main); }
-  #btnSpeak:hover, #btnMore:hover { background: #cbd5e1; }
+  #btnMore, #btnSpeak { background: #e2e8f0; color: var(--text-main); }
   .next { width: 100%; margin-top: 14px; background: var(--primary); color: #fff; }
 
-  .opts {
-    display: grid;
-    gap: 10px;
-    margin-top: 16px;
-  }
+  .opts { display: grid; gap: 10px; margin-top: 16px; }
 
   .opt {
     background: #f8fafc;
@@ -244,29 +196,10 @@
     text-align: center;
   }
 
-  .opt:hover:not(:disabled) {
-    border-color: var(--primary);
-    background: #eff6ff;
-  }
+  .opt.ok { background: #dcfce7; border-color: var(--success); color: #14532d; }
+  .opt.bad { background: #fee2e2; border-color: var(--danger); color: #7f1d1d; }
 
-  .opt.ok {
-    background: #dcfce7;
-    border-color: var(--success);
-    color: #14532d;
-  }
-
-  .opt.bad {
-    background: #fee2e2;
-    border-color: var(--danger);
-    color: #7f1d1d;
-    animation: shake 0.3s ease;
-  }
-
-  .fb {
-    margin-top: 12px;
-    font-weight: 700;
-    min-height: 1.4em;
-  }
+  .fb { margin-top: 12px; font-weight: 700; min-height: 1.4em; }
 
   #stats, #status {
     text-align: center;
@@ -294,23 +227,6 @@
     font-weight: 700;
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
     z-index: 100;
-    animation: slideDown 0.25s ease;
-  }
-
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(-4px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  @keyframes slideDown {
-    from { opacity: 0; transform: translate(-50%, -12px); }
-    to { opacity: 1; transform: translate(-50%, 0); }
-  }
-
-  @keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-6px); }
-    75% { transform: translateX(6px); }
   }
 </style>
 </head>
@@ -341,7 +257,6 @@
     <button class="tab" data-mode="sent">Sätze</button>
   </div>
 
-  <!-- Modus 1: Karteikarten -->
   <div id="secCards">
     <div class="card" id="card">
       <div class="big" id="en">Lade…</div>
@@ -361,7 +276,6 @@
     <div class="kbd-hint">Tastatur: [Leertaste] Umdrehen • [←] Nochmal • [→] Gewusst • [A] Vorlesen</div>
   </div>
 
-  <!-- Modus 2: Quiz -->
   <div id="secQuiz" class="hidden">
     <div class="card">
       <div class="hint">Was heißt das auf Deutsch?</div>
@@ -374,7 +288,6 @@
     </div>
   </div>
 
-  <!-- Modus 3: Sätze -->
   <div id="secSent" class="hidden">
     <div class="card">
       <div class="hint">Welches Wort fehlt im Satz?</div>
@@ -398,35 +311,5 @@
 <script src="vocab.js"></script>
 <script src="auto.js"></script>
 <script src="app.js"></script>
-<script>
-  // Tastatursteuerung & Zusatz-Interaktionen (kompatibel mit bestehender app.js)
-  document.addEventListener('keydown', (e) => {
-    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-    const cardsVisible = !document.getElementById('secCards').classList.contains('hidden');
-    if (!cardsVisible) return;
-
-    if (e.code === 'Space') {
-      e.preventDefault();
-      document.getElementById('card').click();
-    } else if (e.code === 'ArrowLeft') {
-      document.getElementById('btnAgain').click();
-    } else if (e.code === 'ArrowRight') {
-      document.getElementById('btnKnown').click();
-    } else if (e.key.toLowerCase() === 'a') {
-      document.getElementById('btnSpeak').click();
-    }
-  });
-
-  // Vorlesen im Quiz per Klick auf das Wort
-  document.getElementById('qWordWrap')?.addEventListener('click', () => {
-    const word = document.getElementById('qWord')?.textContent;
-    if (word && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(word);
-      u.lang = 'en-US';
-      window.speechSynthesis.speak(u);
-    }
-  });
-</script>
 </body>
 </html>
