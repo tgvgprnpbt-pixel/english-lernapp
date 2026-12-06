@@ -1,0 +1,12 @@
+/* Schulklassen-Auswahl für die Englisch-Lernapp */
+#grade-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+
+#grade-select {
+  min-width: 180px;
+}
