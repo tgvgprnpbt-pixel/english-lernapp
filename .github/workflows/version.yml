@@ -29,3 +29,39 @@ jobs:
           git add index.html
           git diff --staged --quiet || git commit -m "chore: Version erhöhen [skip ci]"
           git push
+name: Auto Version Increment
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - '.github/**'
+
+concurrency:
+  group: version-bump
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  bump-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version und Cache-Buster um 1 erhöhen
+        run: |
+          CURRENT=$(grep -oP 'Version \K[0-9]+' index.html || echo 0)
+          NEXT=$((CURRENT + 1))
+          sed -i "s/Version [0-9]\+/Version $NEXT/g" index.html
+          sed -i "s/?v=[0-9]\+/?v=$NEXT/g" index.html
+          echo "Neue Version: $NEXT"
+
+      - name: Änderung speichern
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add index.html
+          git diff --staged --quiet || git commit -m "chore: Version $NEXT [skip ci]"
+          git push
