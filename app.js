@@ -1,18 +1,16 @@
 (function () {
-  const BUILD_NUMBER = 101; // 101 -> 1.0.1 ... 109 -> 1.0.9 -> 110 -> 1.1.0
-  const $ = id => document.getElementById(id);
-  const STATE_KEY = "vocab_state_grade_", KNOWN_KEY = "vocab_known_grade_", DAILY_KEY = "vocab_daily", THEME_KEY = "vocab_theme";
+  const APP_VERSION = "1.0.1";
+  const $ = function (id) {
+    return document.getElementById(id);
+  };
+  const STATE_KEY = "vocab_state_grade_";
+  const KNOWN_KEY = "vocab_known_grade_";
+  const DAILY_KEY = "vocab_daily";
+  const THEME_KEY = "vocab_theme";
   const DAILY_GOAL = 10;
+
   let grade = Number(localStorage.getItem("vocab_grade")) || 5;
   let dir = localStorage.getItem("vocab_dir") || "en-de";
-
-  function formatVersion(build) {
-    const safeBuild = Math.max(0, Math.floor(Number(build) || 0));
-    const major = Math.floor(safeBuild / 100);
-    const minor = Math.floor((safeBuild % 100) / 10);
-    const patch = safeBuild % 10;
-    return ${major}.${minor}.${patch};
-  }
 
   function getInitialTheme() {
     const saved = localStorage.getItem(THEME_KEY);
@@ -21,20 +19,25 @@
       ? "dark"
       : "light";
   }
+
   let theme = getInitialTheme();
+  let mode = "cards";
+  let current = null;
+  let currentQuizEn = "";
+  let currentWriteWord = null;
+  let flipped = false;
+  let loading = false;
+  let locked = false;
+  let reviewQueue = [];
 
-  let mode = "cards", current = null, currentQuizEn = "", currentWriteWord = null;
-  let flipped = false, loading = false, locked = false;
-  let reviewQueue = new Array();
-
-  const enOf = w => w.at(0);
-  const deOf = w => w.at(1);
-  const exOf = w => w.at(2);
-  const grOf = w => w.at(3);
+  const enOf = w => w[0];
+  const deOf = w => w[1];
+  const exOf = w => w[2];
+  const grOf = w => w[3];
 
   function renderVersion() {
     if ($("version")) {
-      $("version").textContent = "Version: " + formatVersion(BUILD_NUMBER);
+      $("version").textContent = "Version: " + APP_VERSION;
     }
   }
 
@@ -69,39 +72,53 @@
   }
 
   function loadState() {
-    try { return JSON.parse(localStorage.getItem(STATE_KEY + grade)) || { points: 0, streak: 0 }; }
-    catch (e) { return { points: 0, streak: 0 }; }
+    try {
+      return JSON.parse(localStorage.getItem(STATE_KEY + grade)) || { points: 0, streak: 0 };
+    } catch (e) {
+      return { points: 0, streak: 0 };
+    }
   }
   let state = loadState();
 
   function getKnown() {
-    try { return new Set(JSON.parse(localStorage.getItem(KNOWN_KEY + grade)) || new Array()); }
-    catch (e) { return new Set(); }
+    try {
+      return new Set(JSON.parse(localStorage.getItem(KNOWN_KEY + grade)) || []);
+    } catch (e) {
+      return new Set();
+    }
   }
-  function saveKnown(set) { localStorage.setItem(KNOWN_KEY + grade, JSON.stringify([...set])); }
-  function saveState() { localStorage.setItem(STATE_KEY + grade, JSON.stringify(state)); }
+
+  function saveKnown(set) {
+    localStorage.setItem(KNOWN_KEY + grade, JSON.stringify([...set]));
+  }
+
+  function saveState() {
+    localStorage.setItem(STATE_KEY + grade, JSON.stringify(state));
+  }
 
   function all() {
     let words = typeof STARTER !== "undefined"
       ? STARTER.filter(w => (grOf(w) || 5) <= grade).map(w => w.slice())
-      : new Array();
+      : [];
     if (typeof AutoVocab !== "undefined") {
       words = words.concat(AutoVocab.load().filter(w => (grOf(w) || grade) <= grade));
     }
     return words;
   }
+
   function unknown() {
     const known = getKnown();
-    return all().filter(w => !known.has(enOf(w).toLowerCase()));
+    return all().filter(w => !known.has(String(enOf(w) || "").toLowerCase()));
   }
 
-  const rnd = a => a.at(Math.floor(Math.random() * a.length));
+  const rnd = a => a[Math.floor(Math.random() * a.length)];
   const shuffle = a => a.slice().sort(() => Math.random() - 0.5);
   const level = () => Math.floor(state.points / 50) + 1;
-  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const esc = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
   let toastTimer = null;
   function toast(text) {
+    if (!$("toast")) return;
     $("toast").textContent = text;
     $("toast").classList.remove("hidden");
     clearTimeout(toastTimer);
@@ -113,21 +130,26 @@
       daily = { date: todayStr(), count: 0, bonusGiven: false };
       saveDaily();
     }
-    $("points").textContent = state.points;
-    $("level").textContent = level();
-    $("streak").textContent = state.streak;
+    if ($("points")) $("points").textContent = state.points;
+    if ($("level")) $("level").textContent = level();
+    if ($("streak")) $("streak").textContent = state.streak;
     if ($("daily")) {
       $("daily").textContent = daily.count + "/" + DAILY_GOAL + (daily.count >= DAILY_GOAL ? " 🏆" : "");
     }
-    $("barFill").style.width = ((state.points % 50) / 50 * 100) + "%";
+    if ($("barFill")) {
+      $("barFill").style.width = ((state.points % 50) / 50 * 100) + "%";
+    }
     const reviewHint = reviewQueue.length ? " • 🔁 " + reviewQueue.length + " zur Wiederholung" : "";
-    $("stats").textContent = "Klasse " + grade + ": " + getKnown().size + " von " + all().length + " Wörtern gelernt" + reviewHint;
+    if ($("stats")) {
+      $("stats").textContent = "Klasse " + grade + ": " + getKnown().size + " von " + all().length + " Wörtern gelernt" + reviewHint;
+    }
   }
 
   function addPoints(points) {
     const oldLevel = level();
     state.points += points;
-    saveState(); hud();
+    saveState();
+    hud();
     if (level() > oldLevel) toast("🎉 Level " + level() + " erreicht!");
   }
 
@@ -152,14 +174,18 @@
   function good(base) {
     state.streak++;
     let points = base;
-    if (state.streak % 3 === 0) { points += 5; toast("🔥 Serie von " + state.streak + "! +5 Bonus"); }
+    if (state.streak % 3 === 0) {
+      points += 5;
+      toast("🔥 Serie von " + state.streak + "! +5 Bonus");
+    }
     addPoints(points);
     recordDailyProgress();
   }
 
   function bad() {
     state.streak = 0;
-    saveState(); hud();
+    saveState();
+    hud();
   }
 
   function speakText(text) {
@@ -185,13 +211,13 @@
   function showCard() {
     const open = unknown();
     flipped = false;
-    $("back").classList.add("hidden");
-    $("hint").style.display = "";
+    if ($("back")) $("back").classList.add("hidden");
+    if ($("hint")) $("hint").style.display = "";
 
     if (!open.length && !reviewQueue.length) {
       current = null;
-      $("en").textContent = "Alles gelernt! 🎉";
-      $("hint").style.display = "none";
+      if ($("en")) $("en").textContent = "Alles gelernt! 🎉";
+      if ($("hint")) $("hint").style.display = "none";
       hud();
       loadMore();
       return;
@@ -221,8 +247,8 @@
   function flip() {
     if (!current) return;
     flipped = !flipped;
-    $("back").classList.toggle("hidden", !flipped);
-    $("hint").style.display = flipped ? "none" : "";
+    if ($("back")) $("back").classList.toggle("hidden", !flipped);
+    if ($("hint")) $("hint").style.display = flipped ? "none" : "";
   }
 
   function known() {
@@ -230,7 +256,11 @@
     const set = getKnown();
     const key = enOf(current).toLowerCase();
     reviewQueue = reviewQueue.filter(w => enOf(w).toLowerCase() !== key);
-    if (!set.has(key)) { set.add(key); saveKnown(set); good(5); }
+    if (!set.has(key)) {
+      set.add(key);
+      saveKnown(set);
+      good(5);
+    }
     showCard();
   }
 
@@ -266,7 +296,9 @@
         } else {
           button.classList.add("bad");
           fb.textContent = "Leider falsch. Richtig: " + correct;
-          [...box.children].forEach(c => { if (c.textContent === correct) c.classList.add("ok"); });
+          [...box.children].forEach(c => {
+            if (c.textContent === correct) c.classList.add("ok");
+          });
           if (wordObj && !reviewQueue.some(w => enOf(w).toLowerCase() === enOf(wordObj).toLowerCase())) {
             reviewQueue.push(wordObj);
           }
@@ -289,7 +321,7 @@
       return;
     }
 
-    const word = (reviewQueue.length > 0 && Math.random() < 0.4) ? reviewQueue.at(0) : rnd(list);
+    const word = (reviewQueue.length > 0 && Math.random() < 0.4) ? reviewQueue[0] : rnd(list);
     currentQuizEn = enOf(word);
 
     const hintEl = $("secQuiz").querySelector(".hint");
@@ -307,7 +339,7 @@
   }
 
   function normalizeText(str) {
-    return str
+    return String(str)
       .toLowerCase()
       .replace(/\(.*?\)/g, "")
       .replace(/[.!?]/g, "")
@@ -320,7 +352,7 @@
     if (!cleanUser) return false;
     const cleanFull = normalizeText(targetString);
     if (cleanUser === cleanFull) return true;
-    const parts = targetString.split(/[,;/]/).map(p => normalizeText(p)).filter(Boolean);
+    const parts = String(targetString).split(/[,;/]/).map(p => normalizeText(p)).filter(Boolean);
     return parts.includes(cleanUser);
   }
 
@@ -340,7 +372,7 @@
       return;
     }
 
-    const word = (reviewQueue.length > 0 && Math.random() < 0.4) ? reviewQueue.at(0) : rnd(list);
+    const word = (reviewQueue.length > 0 && Math.random() < 0.4) ? reviewQueue[0] : rnd(list);
     currentWriteWord = word;
 
     if (dir === "en-de") {
@@ -387,7 +419,7 @@
 
     const exactRegex = word => new RegExp("\\b" + esc(word) + "\\b", "i");
     const stemRegex = word => {
-      const clean = word.trim();
+      const clean = String(word).trim();
       if (clean.length < 4) return null;
       const stem = clean.replace(/(s|es|ed|ing)$/i, "");
       if (stem.length < 3) return null;
@@ -401,11 +433,11 @@
         const target = enOf(w);
         if (typeof ex !== "string" || !ex.trim() || !target) return null;
         if (exactRegex(target).test(ex)) {
-          return { word: w, ex, matcher: exactRegex(target) };
+          return { word: w, ex: ex, matcher: exactRegex(target) };
         }
         const sRe = stemRegex(target);
         if (sRe && sRe.test(ex)) {
-          return { word: w, ex, matcher: sRe };
+          return { word: w, ex: ex, matcher: sRe };
         }
         return null;
       })
@@ -470,12 +502,18 @@
   async function loadMore() {
     if (loading || typeof AutoVocab === "undefined") return;
     loading = true;
-    $("status").textContent = "Suche passende Wörter für Klasse " + grade + " …";
+    if ($("status")) $("status").textContent = "Suche passende Wörter für Klasse " + grade + " …";
     try {
-      const found = await AutoVocab.fetchNew(5, message => { $("status").textContent = message; }, grade);
-      $("status").textContent = found.length ? found.length + " neue Wörter für Klasse " + grade + " hinzugefügt." : "Keine neuen Wörter gefunden. Bitte später erneut versuchen.";
+      const found = await AutoVocab.fetchNew(5, message => {
+        if ($("status")) $("status").textContent = message;
+      }, grade);
+      if ($("status")) {
+        $("status").textContent = found.length
+          ? found.length + " neue Wörter für Klasse " + grade + " hinzugefügt."
+          : "Keine neuen Wörter gefunden. Bitte später erneut versuchen.";
+      }
     } catch (e) {
-      $("status").textContent = "Neue Wörter konnten nicht geladen werden.";
+      if ($("status")) $("status").textContent = "Neue Wörter konnten nicht geladen werden.";
     }
     loading = false;
     hud();
@@ -483,25 +521,28 @@
   }
 
   const gradeSelect = $("grade-select");
-  for (let g = 5; g <= 13; g++) {
-    const option = document.createElement("option");
-    option.value = String(g);
-    option.textContent = "Klasse " + g;
-    gradeSelect.appendChild(option);
+  if (gradeSelect) {
+    for (let g = 5; g <= 13; g++) {
+      const option = document.createElement("option");
+      option.value = String(g);
+      option.textContent = "Klasse " + g;
+      gradeSelect.appendChild(option);
+    }
+    gradeSelect.value = String(grade);
+    gradeSelect.onchange = () => {
+      grade = Number(gradeSelect.value);
+      localStorage.setItem("vocab_grade", String(grade));
+      state = loadState();
+      reviewQueue = [];
+      current = null;
+      hud();
+      setMode(mode);
+    };
   }
-  gradeSelect.value = String(grade);
-  gradeSelect.onchange = () => {
-    grade = Number(gradeSelect.value);
-    localStorage.setItem("vocab_grade", String(grade));
-    state = loadState();
-    reviewQueue = new Array();
-    current = null;
-    hud();
-    setMode(mode);
-  };
 
   renderVersion();
   applyTheme(theme);
+
   if ($("btnTheme")) {
     $("btnTheme").onclick = () => {
       applyTheme(theme === "dark" ? "light" : "dark");
@@ -519,8 +560,8 @@
       toast("Richtung: " + (dir === "en-de" ? "Englisch ➔ Deutsch" : "Deutsch ➔ Englisch"));
       if (mode === "cards") {
         flipped = false;
-        $("back").classList.add("hidden");
-        $("hint").style.display = "";
+        if ($("back")) $("back").classList.add("hidden");
+        if ($("hint")) $("hint").style.display = "";
         renderCardContent();
       } else if (mode === "quiz") {
         quiz();
@@ -540,16 +581,19 @@
       if (dir === "en-de" && currentWriteWord) speakText(enOf(currentWriteWord));
     };
   }
-  $("card").onclick = flip;
-  $("btnKnown").onclick = known;
-  $("btnAgain").onclick = again;
-  $("btnSpeak").onclick = speak;
-  $("btnMore").onclick = loadMore;
-  $("qNext").onclick = quiz;
-  $("wCheck").onclick = checkWrite;
-  $("wNext").onclick = writeMode;
-  $("sNext").onclick = sentence;
-  document.querySelectorAll(".tab").forEach(tab => { tab.onclick = () => setMode(tab.dataset.mode); });
+  if ($("card")) $("card").onclick = flip;
+  if ($("btnKnown")) $("btnKnown").onclick = known;
+  if ($("btnAgain")) $("btnAgain").onclick = again;
+  if ($("btnSpeak")) $("btnSpeak").onclick = speak;
+  if ($("btnMore")) $("btnMore").onclick = loadMore;
+  if ($("qNext")) $("qNext").onclick = quiz;
+  if ($("wCheck")) $("wCheck").onclick = checkWrite;
+  if ($("wNext")) $("wNext").onclick = writeMode;
+  if ($("sNext")) $("sNext").onclick = sentence;
+
+  document.querySelectorAll(".tab").forEach(tab => {
+    tab.onclick = () => setMode(tab.dataset.mode);
+  });
 
   document.addEventListener("keydown", e => {
     if (mode === "write" && e.key === "Enter") {
@@ -560,10 +604,16 @@
     }
     if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
     if (mode !== "cards") return;
-    if (e.code === "Space") { e.preventDefault(); flip(); }
-    else if (e.code === "ArrowLeft") again();
-    else if (e.code === "ArrowRight") known();
-    else if (e.key.toLowerCase() === "a") speak();
+    if (e.code === "Space") {
+      e.preventDefault();
+      flip();
+    } else if (e.code === "ArrowLeft") {
+      again();
+    } else if (e.code === "ArrowRight") {
+      known();
+    } else if (e.key.toLowerCase() === "a") {
+      speak();
+    }
   });
 
   hud();
