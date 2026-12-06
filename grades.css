@@ -1,12 +1,35 @@
-/* Schulklassen-Auswahl für die Englisch-Lernapp */
+/* Schulklassen-Auswahl & ergänzende Layout-Regeln für die Englisch-Lernapp */
 #grade-row {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin: 0 0 12px;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 0.95rem;
 }
 
 #grade-select {
-  min-width: 180px;
+  min-width: 140px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+#sText {
+  font-size: 1.3rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 380px) {
+  .top-controls {
+    flex-wrap: wrap;
+  }
+
+  #grade-select {
+    min-width: 120px;
+  }
 }
