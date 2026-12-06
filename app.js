@@ -6,7 +6,12 @@
   let dir = localStorage.getItem("vocab_dir") || "en-de";
   let mode = "cards", current = null, currentQuizEn = "", currentWriteWord = null;
   let flipped = false, loading = false, locked = false;
-  let reviewQueue = [];
+  let reviewQueue = new Array();
+
+  const enOf = w => w.at(0);
+  const deOf = w => w.at(1);
+  const exOf = w => w.at(2);
+  const grOf = w => w.at(3);
 
   function todayStr() {
     return new Date().toISOString().slice(0, 10);
@@ -32,7 +37,7 @@
   let state = loadState();
 
   function getKnown() {
-    try { return new Set(JSON.parse(localStorage.getItem(KNOWN_KEY + grade)) || []); }
+    try { return new Set(JSON.parse(localStorage.getItem(KNOWN_KEY + grade)) || new Array()); }
     catch (e) { return new Set(); }
   }
   function saveKnown(set) { localStorage.setItem(KNOWN_KEY + grade, JSON.stringify([...set])); }
@@ -40,19 +45,19 @@
 
   function all() {
     let words = typeof STARTER !== "undefined"
-      ? STARTER.filter(w => (w[3] || 5) <= grade).map(w => w.slice())
-      : [];
+      ? STARTER.filter(w => (grOf(w) || 5) <= grade).map(w => w.slice())
+      : new Array();
     if (typeof AutoVocab !== "undefined") {
-      words = words.concat(AutoVocab.load().filter(w => (w[3] || grade) <= grade));
+      words = words.concat(AutoVocab.load().filter(w => (grOf(w) || grade) <= grade));
     }
     return words;
   }
   function unknown() {
     const known = getKnown();
-    return all().filter(w => !known.has(w[0].toLowerCase()));
+    return all().filter(w => !known.has(enOf(w).toLowerCase()));
   }
 
-  const rnd = a => a[Math.floor(Math.random() * a.length)];
+  const rnd = a => a.at(Math.floor(Math.random() * a.length));
   const shuffle = a => a.slice().sort(() => Math.random() - 0.5);
   const level = () => Math.floor(state.points / 50) + 1;
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -130,13 +135,13 @@
   function renderCardContent() {
     if (!current) return;
     if (dir === "en-de") {
-      $("en").textContent = current[0];
-      $("de").textContent = current[1];
+      $("en").textContent = enOf(current);
+      $("de").textContent = deOf(current);
     } else {
-      $("en").textContent = current[1];
-      $("de").textContent = current[0];
+      $("en").textContent = deOf(current);
+      $("de").textContent = enOf(current);
     }
-    $("ex").textContent = current[2] || "";
+    $("ex").textContent = exOf(current) || "";
   }
 
   function showCard() {
@@ -156,7 +161,7 @@
 
     if (reviewQueue.length > 0 && (Math.random() < 0.4 || !open.length)) {
       const nextReview = reviewQueue.shift();
-      if (!current || nextReview[0] !== current[0] || reviewQueue.length === 0) {
+      if (!current || enOf(nextReview) !== enOf(current) || reviewQueue.length === 0) {
         current = nextReview;
       } else {
         reviewQueue.push(nextReview);
@@ -165,7 +170,7 @@
     } else {
       let pool = open;
       if (current && open.length > 1) {
-        pool = open.filter(w => w[0].toLowerCase() !== current[0].toLowerCase());
+        pool = open.filter(w => enOf(w).toLowerCase() !== enOf(current).toLowerCase());
       }
       current = rnd(pool);
     }
@@ -185,16 +190,16 @@
   function known() {
     if (!current) return;
     const set = getKnown();
-    const key = current[0].toLowerCase();
-    reviewQueue = reviewQueue.filter(w => w[0].toLowerCase() !== key);
+    const key = enOf(current).toLowerCase();
+    reviewQueue = reviewQueue.filter(w => enOf(w).toLowerCase() !== key);
     if (!set.has(key)) { set.add(key); saveKnown(set); good(5); }
     showCard();
   }
 
   function again() {
     if (!current) return;
-    const key = current[0].toLowerCase();
-    if (!reviewQueue.some(w => w[0].toLowerCase() === key)) {
+    const key = enOf(current).toLowerCase();
+    if (!reviewQueue.some(w => enOf(w).toLowerCase() === key)) {
       reviewQueue.push(current);
     }
     bad();
@@ -203,7 +208,7 @@
 
   function speak() {
     if (!current) return;
-    speakText(current[0]);
+    speakText(enOf(current));
   }
 
   function fillOptions(box, options, correct, fb, next, points, wordObj) {
@@ -223,7 +228,7 @@
           button.classList.add("bad");
           fb.textContent = "Leider falsch. Richtig: " + correct;
           [...box.children].forEach(c => { if (c.textContent === correct) c.classList.add("ok"); });
-          if (wordObj && !reviewQueue.some(w => w[0].toLowerCase() === wordObj[0].toLowerCase())) {
+          if (wordObj && !reviewQueue.some(w => enOf(w).toLowerCase() === enOf(wordObj).toLowerCase())) {
             reviewQueue.push(wordObj);
           }
           bad();
@@ -245,20 +250,20 @@
       return;
     }
 
-    const word = (reviewQueue.length > 0 && Math.random() < 0.4) ? reviewQueue[0] : rnd(list);
-    currentQuizEn = word[0];
+    const word = (reviewQueue.length > 0 && Math.random() < 0.4) ? reviewQueue.at(0) : rnd(list);
+    currentQuizEn = enOf(word);
 
     const hintEl = $("secQuiz").querySelector(".hint");
     if (dir === "en-de") {
       if (hintEl) hintEl.textContent = "Was heißt das auf Deutsch?";
-      $("qWord").textContent = word[0];
-      const wrong = shuffle(list.filter(x => x[1] !== word[1])).slice(0, 3).map(x => x[1]);
-      fillOptions($("qOpts"), shuffle([word[1]].concat(wrong)), word[1], $("qFb"), $("qNext"), 10, word);
+      $("qWord").textContent = enOf(word);
+      const wrong = shuffle(list.filter(x => deOf(x) !== deOf(word))).slice(0, 3).map(x => deOf(x));
+      fillOptions($("qOpts"), shuffle([deOf(word)].concat(wrong)), deOf(word), $("qFb"), $("qNext"), 10, word);
     } else {
       if (hintEl) hintEl.textContent = "Was heißt das auf Englisch?";
-      $("qWord").textContent = word[1];
-      const wrong = shuffle(list.filter(x => x[0] !== word[0])).slice(0, 3).map(x => x[0]);
-      fillOptions($("qOpts"), shuffle([word[0]].concat(wrong)), word[0], $("qFb"), $("qNext"), 10, word);
+      $("qWord").textContent = deOf(word);
+      const wrong = shuffle(list.filter(x => enOf(x) !== enOf(word))).slice(0, 3).map(x => enOf(x));
+      fillOptions($("qOpts"), shuffle([enOf(word)].concat(wrong)), enOf(word), $("qFb"), $("qNext"), 10, word);
     }
   }
 
@@ -296,32 +301,30 @@
       return;
     }
 
-    const word = (reviewQueue.length > 0 && Math.random() < 0.4) ? reviewQueue[0] : rnd(list);
+    const word = (reviewQueue.length > 0 && Math.random() < 0.4) ? reviewQueue.at(0) : rnd(list);
     currentWriteWord = word;
 
     if (dir === "en-de") {
       $("wPrompt").textContent = "Schreibe die deutsche Übersetzung:";
-      $("wWord").textContent = word[0];
+      $("wWord").textContent = enOf(word);
       $("wSpeakIcon").style.display = "";
     } else {
       $("wPrompt").textContent = "Schreibe das englische Wort:";
-      $("wWord").textContent = word[1];
-      $("wSpeakIcon").style.display = "none";
-    }
-    setTimeout(() => input.focus(), 50);
-  }
-
-  function checkWrite() {
-    if (locked || !currentWriteWord) return;
-    const input = $("wInput");
-    const val = input.value.trim();
-    if (!val) return;
-
+      $("wWord").textContent = deOf(word);
+$("wSpeakIcon").style.display = "none";
+}
+setTimeout(() => input.focus(), 50);
+}
+function checkWrite() {
+if (locked || !currentWriteWord) return;
+const input = $("wInput");
+const val = input.value.trim();
+if (!val) return;
 locked = true;
 input.disabled = true;
 $("wCheck").classList.add("hidden");
 $("wNext").classList.remove("hidden");
-const expected = dir === "en-de" ? currentWriteWord[1] : currentWriteWord[0];
+const expected = dir === "en-de" ? deOf(currentWriteWord) : enOf(currentWriteWord);
 if (isAnswerMatch(val, expected)) {
 input.classList.add("ok");
 $("wFb").textContent = "Richtig! 🎉 (" + expected + ")";
@@ -329,19 +332,19 @@ good(15);
 } else {
 input.classList.add("bad");
 $("wFb").textContent = "Leider falsch. Richtig: " + expected;
-if (!reviewQueue.some(w => w[0].toLowerCase() === currentWriteWord[0].toLowerCase())) {
+if (!reviewQueue.some(w => enOf(w).toLowerCase() === enOf(currentWriteWord).toLowerCase())) {
 reviewQueue.push(currentWriteWord);
 }
 bad();
 }
-speakText(currentWriteWord[0]);
+speakText(enOf(currentWriteWord));
 }
 function sentence() {
 locked = false;
 $("sFb").textContent = "";
 $("sNext").classList.add("hidden");
-const re = w => new RegExp("\b" + esc(w[0]) + "\b", "i");
-const list = all().filter(w => w[2] && re(w).test(w[2]));
+const re = w => new RegExp("\b" + esc(enOf(w)) + "\b", "i");
+const list = all().filter(w => exOf(w) && re(w).test(exOf(w)));
 if (list.length < 2) {
 $("sText").textContent = "Noch zu wenige Beispielsätze.";
 $("sHint").textContent = "";
@@ -349,10 +352,10 @@ $("sOpts").innerHTML = "";
 return;
 }
 const word = rnd(list);
-$("sText").textContent = word[2].replace(re(word), "___");
-$("sHint").textContent = "Tipp: " + word[1];
-const wrong = shuffle(list.filter(x => x[0] !== word[0])).slice(0, 3).map(x => x[0]);
-fillOptions($("sOpts"), shuffle([word[0]].concat(wrong)), word[0], $("sFb"), $("sNext"), 15, word);
+$("sText").textContent = exOf(word).replace(re(word), "___");
+$("sHint").textContent = "Tipp: " + deOf(word);
+const wrong = shuffle(list.filter(x => enOf(x) !== enOf(word))).slice(0, 3).map(x => enOf(x));
+fillOptions($("sOpts"), shuffle([enOf(word)].concat(wrong)), enOf(word), $("sFb"), $("sNext"), 15, word);
 }
 function setMode(nextMode) {
 mode = nextMode;
@@ -392,7 +395,7 @@ gradeSelect.onchange = () => {
 grade = Number(gradeSelect.value);
 localStorage.setItem("vocab_grade", String(grade));
 state = loadState();
-reviewQueue = [];
+reviewQueue = new Array();
 current = null;
 hud();
 setMode(mode);
@@ -422,7 +425,7 @@ $("qWordWrap").onclick = () => speakText(currentQuizEn);
 }
 if ($("wWordWrap")) {
 $("wWordWrap").onclick = () => {
-if (dir === "en-de" && currentWriteWord) speakText(currentWriteWord[0]);
+if (dir === "en-de" && currentWriteWord) speakText(enOf(currentWriteWord));
 };
 }
 $("card").onclick = flip;
