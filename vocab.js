@@ -34,7 +34,7 @@ const STARTER = [
   ["Challenge", "Herausforderung", "Learning a language is a challenge.", 10],
   ["Complex", "Komplex", "The issue is quite complex.", 11],
   ["Perspective", "Perspektive", "Consider the problem from another perspective.", 11],
-  ["Consequence", "Konsequenz", "This decision has serious consequences.", 11],
+  ["Consequence", "Konsequenz", "A careless decision can have a serious consequence.", 11],
   ["Ambiguous", "Mehrdeutig", "The statement was ambiguous.", 12],
   ["Substantial", "Erheblich", "There was substantial growth.", 12],
   ["Interpret", "Interpretieren", "Interpret the poem carefully.", 12],
