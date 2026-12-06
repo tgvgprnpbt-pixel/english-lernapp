@@ -1,4 +1,5 @@
 (function () {
+  const APP_VERSION = "5";
   const $ = id => document.getElementById(id);
   const STATE_KEY = "vocab_state_grade_", KNOWN_KEY = "vocab_known_grade_", DAILY_KEY = "vocab_daily", THEME_KEY = "vocab_theme";
   const DAILY_GOAL = 10;
@@ -22,6 +23,12 @@
   const deOf = w => w.at(1);
   const exOf = w => w.at(2);
   const grOf = w => w.at(3);
+
+  function renderVersion() {
+    if ($("version")) {
+      $("version").textContent = "Version " + APP_VERSION;
+    }
+  }
 
   function applyTheme(nextTheme) {
     theme = nextTheme === "dark" ? "dark" : "light";
@@ -485,6 +492,7 @@
     setMode(mode);
   };
 
+  renderVersion();
   applyTheme(theme);
   if ($("btnTheme")) {
     $("btnTheme").onclick = () => {
