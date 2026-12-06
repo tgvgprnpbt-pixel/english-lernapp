@@ -2,9 +2,9 @@
   const $ = id => document.getElementById(id);
   const STATE_KEY = "vocab_state_grade_", KNOWN_KEY = "vocab_known_grade_";
   let grade = Number(localStorage.getItem("vocab_grade")) || 5;
-  let dir = localStorage.getItem("vocab_dir") || "en-de"; // "en-de" oder "de-en"
+  let dir = localStorage.getItem("vocab_dir") || "en-de";
   let mode = "cards", current = null, currentQuizEn = "", flipped = false, loading = false, locked = false;
-  let reviewQueue = []; // Warteschlange für schwierige Wörter
+  let reviewQueue = [];
 
   function loadState() {
     try { return JSON.parse(localStorage.getItem(STATE_KEY + grade)) || { points: 0, streak: 0 }; }
@@ -51,8 +51,8 @@
     $("level").textContent = level();
     $("streak").textContent = state.streak;
     $("barFill").style.width = ((state.points % 50) / 50 * 100) + "%";
-    const reviewHint = reviewQueue.length ? ` • 🔁 ${reviewQueue.length} zur Wiederholung` : "";
-    $("stats").textContent = `Klasse ${grade}: ${getKnown().size} von ${all().length} Wörtern gelernt${reviewHint}`;
+    const reviewHint = reviewQueue.length ? " • 🔁 " + reviewQueue.length + " zur Wiederholung" : "";
+    $("stats").textContent = "Klasse " + grade + ": " + getKnown().size + " von " + all().length + " Wörtern gelernt" + reviewHint;
   }
 
   function addPoints(points) {
@@ -109,7 +109,6 @@
       return;
     }
 
-    // Mit 40% Wahrscheinlichkeit ein Wort aus der Wiederholungs-Warteschlange ziehen
     if (reviewQueue.length > 0 && (Math.random() < 0.4 || !open.length)) {
       const nextReview = reviewQueue.shift();
       if (!current || nextReview[0] !== current[0] || reviewQueue.length === 0) {
@@ -142,7 +141,6 @@
     if (!current) return;
     const set = getKnown();
     const key = current[0].toLowerCase();
-    // Aus Wiederholungs-Liste entfernen, falls vorhanden
     reviewQueue = reviewQueue.filter(w => w[0].toLowerCase() !== key);
     if (!set.has(key)) { set.add(key); saveKnown(set); good(5); }
     showCard();
@@ -151,7 +149,6 @@
   function again() {
     if (!current) return;
     const key = current[0].toLowerCase();
-    // Wort in die Wiederholungs-Warteschlange einreihen (falls noch nicht drin)
     if (!reviewQueue.some(w => w[0].toLowerCase() === key)) {
       reviewQueue.push(current);
     }
@@ -161,7 +158,7 @@
 
   function speak() {
     if (!current) return;
-    speakText(current[0]); // Immer das englische Wort vorlesen
+    speakText(current[0]);
   }
 
   function fillOptions(box, options, correct, fb, next, points, wordObj) {
@@ -263,7 +260,6 @@
     if (!current && mode === "cards" && unknown().length > 0) showCard();
   }
 
-  // Klassen-Auswahl initialisieren
   const gradeSelect = $("grade-select");
   for (let g = 5; g <= 13; g++) {
     const option = document.createElement("option");
@@ -282,5 +278,12 @@
     setMode(mode);
   };
 
-  // Lernrichtung umschalten
   const btnDir = $("btnDir");
+  if (btnDir) {
+    btnDir.textContent = dir === "en-de" ? "EN ➔ DE" : "DE ➔ EN";
+    btnDir.onclick = () => {
+      dir = dir === "en-de" ? "de-en" : "en-de";
+      localStorage.setItem("vocab_dir", dir);
+      btnDir.textContent = dir === "en-de" ? "EN ➔ DE" : "DE ➔ EN";
+      toast("Richtung: " + (dir === "en-de" ? "Englisch ➔ Deutsch" : "Deutsch ➔ Englisch"));
+      if (mode === "cards") {
