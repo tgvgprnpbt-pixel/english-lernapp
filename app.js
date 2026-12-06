@@ -287,3 +287,36 @@
       btnDir.textContent = dir === "en-de" ? "EN ➔ DE" : "DE ➔ EN";
       toast("Richtung: " + (dir === "en-de" ? "Englisch ➔ Deutsch" : "Deutsch ➔ Englisch"));
       if (mode === "cards") {
+flipped = false;
+$("back").classList.add("hidden");
+$("hint").style.display = "";
+renderCardContent();
+} else if (mode === "quiz") {
+quiz();
+}
+};
+}
+const qWordWrap = $("qWordWrap");
+if (qWordWrap) {
+qWordWrap.onclick = () => speakText(currentQuizEn);
+}
+$("card").onclick = flip;
+$("btnKnown").onclick = known;
+$("btnAgain").onclick = again;
+$("btnSpeak").onclick = speak;
+$("btnMore").onclick = loadMore;
+$("qNext").onclick = quiz;
+$("sNext").onclick = sentence;
+document.querySelectorAll(".tab").forEach(tab => { tab.onclick = () => setMode(tab.dataset.mode); });
+document.addEventListener("keydown", e => {
+if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+if (mode !== "cards") return;
+if (e.code === "Space") { e.preventDefault(); flip(); }
+else if (e.code === "ArrowLeft") again();
+else if (e.code === "ArrowRight") known();
+else if (e.key.toLowerCase() === "a") speak();
+});
+hud();
+showCard();
+loadMore();
+})();
