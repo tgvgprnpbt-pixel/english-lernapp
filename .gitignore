@@ -1,0 +1,3 @@
+git rm -r --cached _backups
+git commit -m "Ignore _backups folder"
+git push
