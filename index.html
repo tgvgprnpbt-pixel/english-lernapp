@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Englisch Vokabeltrainer</title>
-<link rel="stylesheet" href="grades.css?v=1">
+<link rel="stylesheet" href="grades.css?v=2">
 <style>
   :root {
     --primary: #1a73e8;
@@ -84,7 +84,7 @@
     display: flex;
     justify-content: space-between;
     font-weight: 700;
-    font-size: 1.05rem;
+    font-size: 0.98rem;
   }
 
   .bar {
@@ -102,14 +102,15 @@
     transition: width 0.4s ease;
   }
 
-  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
 
   .tab {
     flex: 1;
-    padding: 11px 6px;
+    padding: 10px 4px;
     background: #e2e8f0;
     color: var(--text-main);
     font-weight: 600;
+    font-size: 0.9rem;
     transition: all 0.2s;
   }
 
@@ -185,7 +186,7 @@
   #btnKnown { background: var(--success); color: #fff; }
   #btnAgain { background: var(--danger); color: #fff; }
   #btnMore, #btnSpeak { background: #e2e8f0; color: var(--text-main); }
-  .next { width: 100%; margin-top: 14px; background: var(--primary); color: #fff; }
+  .next, #wCheck { width: 100%; margin-top: 12px; background: var(--primary); color: #fff; }
 
   .opts { display: grid; gap: 10px; margin-top: 16px; }
 
@@ -198,6 +199,22 @@
 
   .opt.ok { background: #dcfce7; border-color: var(--success); color: #14532d; }
   .opt.bad { background: #fee2e2; border-color: var(--danger); color: #7f1d1d; }
+
+  #wInput {
+    width: 100%;
+    padding: 13px 14px;
+    margin-top: 14px;
+    border: 2px solid #cbd5e1;
+    border-radius: 12px;
+    font-size: 1.1rem;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.2s, background-color 0.2s;
+  }
+
+  #wInput:focus { border-color: var(--primary); }
+  #wInput.ok { background: #dcfce7; border-color: var(--success); color: #14532d; }
+  #wInput.bad { background: #fee2e2; border-color: var(--danger); color: #7f1d1d; }
 
   .fb { margin-top: 12px; font-weight: 700; min-height: 1.4em; }
 
@@ -247,16 +264,19 @@
       <span>⭐ <span id="points">0</span></span>
       <span>Level <span id="level">1</span></span>
       <span>🔥 <span id="streak">0</span></span>
+      <span title="Tagesziel">🎯 <span id="daily">0/10</span></span>
     </div>
     <div class="bar"><div id="barFill"></div></div>
   </div>
 
   <div class="tabs">
-    <button class="tab active" data-mode="cards">Karteikarten</button>
+    <button class="tab active" data-mode="cards">Karten</button>
     <button class="tab" data-mode="quiz">Quiz</button>
+    <button class="tab" data-mode="write">Schreiben</button>
     <button class="tab" data-mode="sent">Sätze</button>
   </div>
 
+  <!-- Modus 1: Karteikarten -->
   <div id="secCards">
     <div class="card" id="card">
       <div class="big" id="en">Lade…</div>
@@ -276,6 +296,7 @@
     <div class="kbd-hint">Tastatur: [Leertaste] Umdrehen • [←] Nochmal • [→] Gewusst • [A] Vorlesen</div>
   </div>
 
+  <!-- Modus 2: Quiz -->
   <div id="secQuiz" class="hidden">
     <div class="card">
       <div class="hint">Was heißt das auf Deutsch?</div>
@@ -288,6 +309,21 @@
     </div>
   </div>
 
+  <!-- Modus 3: Schreiben -->
+  <div id="secWrite" class="hidden">
+    <div class="card">
+      <div class="hint" id="wPrompt">Schreibe die deutsche Übersetzung:</div>
+      <div class="big speak-inline" id="wWordWrap" title="Klicken zum Vorlesen">
+        <span id="wWord"></span> <span id="wSpeakIcon" style="font-size:1.2rem">🔊</span>
+      </div>
+      <input type="text" id="wInput" placeholder="Antwort eintippen…" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="wCheck">Prüfen</button>
+      <div class="fb" id="wFb"></div>
+      <button class="next hidden" id="wNext">Weiter ➜</button>
+    </div>
+  </div>
+
+  <!-- Modus 4: Sätze -->
   <div id="secSent" class="hidden">
     <div class="card">
       <div class="hint">Welches Wort fehlt im Satz?</div>
@@ -309,8 +345,8 @@
 
 <div id="toast" class="hidden"></div>
 
-<script src="vocab.js?v=1"></script>
-<script src="auto.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="vocab.js?v=2"></script>
+<script src="auto.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
