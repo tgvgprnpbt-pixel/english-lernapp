@@ -410,7 +410,7 @@
       ? rnd(reviewMatches)
       : rnd(candidates);
 
-    $("sText").textContent = chosen.ex.replace(chosen.matcher, "_____");
+    $("sText").textContent = chosen.ex.replace(chosen.matcher, "___");
     $("sHint").textContent = "Tipp: " + deOf(chosen.word);
 
     const wrongPool = shuffle(
