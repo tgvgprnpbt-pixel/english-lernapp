@@ -297,3 +297,276 @@
       if (hintEl) hintEl.textContent = "Was heißt das auf Deutsch?";
       $("qWord").textContent = enOf(word);
       const wrong = shuffle(list.filter(x => deOf(x) !== deOf(word))).slice(0, 3).map(x => deOf(x));
+      fillOptions($("qOpts"), shuffle([deOf(word)].concat(wrong)), deOf(word), $("qFb"), $("qNext"), 10, word);
+    } else {
+      if (hintEl) hintEl.textContent = "Was heißt das auf Englisch?";
+      $("qWord").textContent = deOf(word);
+      const wrong = shuffle(list.filter(x => enOf(x) !== enOf(word))).slice(0, 3).map(x => enOf(x));
+      fillOptions($("qOpts"), shuffle([enOf(word)].concat(wrong)), enOf(word), $("qFb"), $("qNext"), 10, word);
+    }
+  }
+
+  function normalizeText(str) {
+    return str
+      .toLowerCase()
+      .replace(/\(.*?\)/g, "")
+      .replace(/[.!?]/g, "")
+      .trim()
+      .replace(/\s+/g, " ");
+  }
+
+  function isAnswerMatch(userInput, targetString) {
+    const cleanUser = normalizeText(userInput);
+    if (!cleanUser) return false;
+    const cleanFull = normalizeText(targetString);
+    if (cleanUser === cleanFull) return true;
+    const parts = targetString.split(/[,;/]/).map(p => normalizeText(p)).filter(Boolean);
+    return parts.includes(cleanUser);
+  }
+
+  function writeMode() {
+    locked = false;
+    const input = $("wInput");
+    input.value = "";
+    input.className = "";
+    input.disabled = false;
+    $("wFb").textContent = "";
+    $("wCheck").classList.remove("hidden");
+    $("wNext").classList.add("hidden");
+
+    const list = all();
+    if (list.length < 1) {
+      $("wWord").textContent = "Noch keine Wörter.";
+      return;
+    }
+
+    const word = (reviewQueue.length > 0 && Math.random() < 0.4) ? reviewQueue.at(0) : rnd(list);
+    currentWriteWord = word;
+
+    if (dir === "en-de") {
+      $("wPrompt").textContent = "Schreibe die deutsche Übersetzung:";
+      $("wWord").textContent = enOf(word);
+      $("wSpeakIcon").style.display = "";
+    } else {
+      $("wPrompt").textContent = "Schreibe das englische Wort:";
+      $("wWord").textContent = deOf(word);
+      $("wSpeakIcon").style.display = "none";
+    }
+    setTimeout(() => input.focus(), 50);
+  }
+
+  function checkWrite() {
+    if (locked || !currentWriteWord) return;
+    const input = $("wInput");
+    const val = input.value.trim();
+    if (!val) return;
+    locked = true;
+    input.disabled = true;
+    $("wCheck").classList.add("hidden");
+    $("wNext").classList.remove("hidden");
+    const expected = dir === "en-de" ? deOf(currentWriteWord) : enOf(currentWriteWord);
+    if (isAnswerMatch(val, expected)) {
+      input.classList.add("ok");
+      $("wFb").textContent = "Richtig! 🎉 (" + expected + ")";
+      good(15);
+    } else {
+      input.classList.add("bad");
+      $("wFb").textContent = "Leider falsch. Richtig: " + expected;
+      if (!reviewQueue.some(w => enOf(w).toLowerCase() === enOf(currentWriteWord).toLowerCase())) {
+        reviewQueue.push(currentWriteWord);
+      }
+      bad();
+    }
+    speakText(enOf(currentWriteWord));
+  }
+
+  function sentence() {
+    locked = false;
+    $("sFb").textContent = "";
+    $("sNext").classList.add("hidden");
+
+    const exactRegex = word => new RegExp("\\b" + esc(word) + "\\b", "i");
+    const stemRegex = word => {
+      const clean = word.trim();
+      if (clean.length < 4) return null;
+      const stem = clean.replace(/(s|es|ed|ing)$/i, "");
+      if (stem.length < 3) return null;
+      return new RegExp("\\b" + esc(stem) + "[a-z]*\\b", "i");
+    };
+
+    const allWords = all();
+    const candidates = allWords
+      .map(w => {
+        const ex = exOf(w);
+        const target = enOf(w);
+        if (typeof ex !== "string" || !ex.trim() || !target) return null;
+        if (exactRegex(target).test(ex)) {
+          return { word: w, ex, matcher: exactRegex(target) };
+        }
+        const sRe = stemRegex(target);
+        if (sRe && sRe.test(ex)) {
+          return { word: w, ex, matcher: sRe };
+        }
+        return null;
+      })
+      .filter(Boolean);
+
+    if (!candidates.length) {
+      $("sText").textContent = "Noch keine passenden Beispielsätze.";
+      $("sHint").textContent = "Tipp: Wechsle die Klasse oder lade neue Wörter.";
+      $("sOpts").innerHTML = "";
+      return;
+    }
+
+    const reviewMatches = candidates.filter(c =>
+      reviewQueue.some(r => enOf(r).toLowerCase() === enOf(c.word).toLowerCase())
+    );
+    const chosen = (reviewMatches.length > 0 && Math.random() < 0.4)
+      ? rnd(reviewMatches)
+      : rnd(candidates);
+
+    $("sText").textContent = chosen.ex.replace(chosen.matcher, "___");
+    $("sHint").textContent = "Tipp: " + deOf(chosen.word);
+
+    const wrongPool = shuffle(
+      allWords.filter(x => enOf(x).toLowerCase() !== enOf(chosen.word).toLowerCase())
+    );
+    const wrong = [];
+    const seen = new Set([enOf(chosen.word).toLowerCase()]);
+    for (const item of wrongPool) {
+      const cand = enOf(item);
+      const key = cand.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        wrong.push(cand);
+        if (wrong.length === 3) break;
+      }
+    }
+
+    fillOptions(
+      $("sOpts"),
+      shuffle([enOf(chosen.word)].concat(wrong)),
+      enOf(chosen.word),
+      $("sFb"),
+      $("sNext"),
+      15,
+      chosen.word
+    );
+  }
+
+  function setMode(nextMode) {
+    mode = nextMode;
+    document.querySelectorAll(".tab").forEach(tab => tab.classList.toggle("active", tab.dataset.mode === nextMode));
+    $("secCards").classList.toggle("hidden", nextMode !== "cards");
+    $("secQuiz").classList.toggle("hidden", nextMode !== "quiz");
+    $("secWrite").classList.toggle("hidden", nextMode !== "write");
+    $("secSent").classList.toggle("hidden", nextMode !== "sent");
+    if (nextMode === "cards") showCard();
+    else if (nextMode === "quiz") quiz();
+    else if (nextMode === "write") writeMode();
+    else sentence();
+  }
+
+  async function loadMore() {
+    if (loading || typeof AutoVocab === "undefined") return;
+    loading = true;
+    $("status").textContent = "Suche passende Wörter für Klasse " + grade + " …";
+    try {
+      const found = await AutoVocab.fetchNew(5, message => { $("status").textContent = message; }, grade);
+      $("status").textContent = found.length ? found.length + " neue Wörter für Klasse " + grade + " hinzugefügt." : "Keine neuen Wörter gefunden. Bitte später erneut versuchen.";
+    } catch (e) {
+      $("status").textContent = "Neue Wörter konnten nicht geladen werden.";
+    }
+    loading = false;
+    hud();
+    if (!current && mode === "cards" && unknown().length > 0) showCard();
+  }
+
+  const gradeSelect = $("grade-select");
+  for (let g = 5; g <= 13; g++) {
+    const option = document.createElement("option");
+    option.value = String(g);
+    option.textContent = "Klasse " + g;
+    gradeSelect.appendChild(option);
+  }
+  gradeSelect.value = String(grade);
+  gradeSelect.onchange = () => {
+    grade = Number(gradeSelect.value);
+    localStorage.setItem("vocab_grade", String(grade));
+    state = loadState();
+    reviewQueue = new Array();
+    current = null;
+    hud();
+    setMode(mode);
+  };
+
+  renderVersion();
+  applyTheme(theme);
+  if ($("btnTheme")) {
+    $("btnTheme").onclick = () => {
+      applyTheme(theme === "dark" ? "light" : "dark");
+      toast(theme === "dark" ? "🌙 Dark Mode aktiviert" : "☀️ Hellmodus aktiviert");
+    };
+  }
+
+  const btnDir = $("btnDir");
+  if (btnDir) {
+    btnDir.textContent = dir === "en-de" ? "EN ➔ DE" : "DE ➔ EN";
+    btnDir.onclick = () => {
+      dir = dir === "en-de" ? "de-en" : "en-de";
+      localStorage.setItem("vocab_dir", dir);
+      btnDir.textContent = dir === "en-de" ? "EN ➔ DE" : "DE ➔ EN";
+      toast("Richtung: " + (dir === "en-de" ? "Englisch ➔ Deutsch" : "Deutsch ➔ Englisch"));
+      if (mode === "cards") {
+        flipped = false;
+        $("back").classList.add("hidden");
+        $("hint").style.display = "";
+        renderCardContent();
+      } else if (mode === "quiz") {
+        quiz();
+      } else if (mode === "write") {
+        writeMode();
+      } else if (mode === "sent") {
+        sentence();
+      }
+    };
+  }
+
+  if ($("qWordWrap")) {
+    $("qWordWrap").onclick = () => speakText(currentQuizEn);
+  }
+  if ($("wWordWrap")) {
+    $("wWordWrap").onclick = () => {
+      if (dir === "en-de" && currentWriteWord) speakText(enOf(currentWriteWord));
+    };
+  }
+  $("card").onclick = flip;
+  $("btnKnown").onclick = known;
+  $("btnAgain").onclick = again;
+  $("btnSpeak").onclick = speak;
+  $("btnMore").onclick = loadMore;
+  $("qNext").onclick = quiz;
+  $("wCheck").onclick = checkWrite;
+  $("wNext").onclick = writeMode;
+  $("sNext").onclick = sentence;
+  document.querySelectorAll(".tab").forEach(tab => { tab.onclick = () => setMode(tab.dataset.mode); });
+
+  document.addEventListener("keydown", e => {
+    if (mode === "write" && e.key === "Enter") {
+      e.preventDefault();
+      if (!locked) checkWrite();
+      else writeMode();
+      return;
+    }
+    if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+    if (mode !== "cards") return;
+    if (e.code === "Space") { e.preventDefault(); flip(); }
+    else if (e.code === "ArrowLeft") again();
+    else if (e.code === "ArrowRight") known();
+    else if (e.key.toLowerCase() === "a") speak();
+  });
+
+  hud();
+  showCard();
+  loadMore();
+})();
