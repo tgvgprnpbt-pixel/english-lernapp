@@ -187,4 +187,5 @@ function sentence() {
   document.querySelectorAll(".tab").forEach(t => { t.onclick = () => setMode(t.dataset.mode); });
   hud();
   showCard();
+  loadMore();
 })();
