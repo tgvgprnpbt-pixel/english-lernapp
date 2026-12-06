@@ -6,35 +6,427 @@
 <title>Englisch Vokabeltrainer</title>
 <link rel="stylesheet" href="grades.css">
 <style>
-body{font-family:system-ui,sans-serif;background:#f2f4f8;margin:0;padding:16px;display:flex;justify-content:center}
-.app{width:100%;max-width:480px}
-h1{text-align:center;font-size:1.4rem;margin:0 0 10px}
-.hud,.card{background:#fff;border-radius:16px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
-.hud{padding:12px 16px;margin-bottom:12px}.hudrow{display:flex;justify-content:space-between;font-weight:700}
-.bar{background:#e0e3ea;height:12px;border-radius:6px;margin-top:8px;overflow:hidden}
-#barFill{background:linear-gradient(90deg,#fbbc04,#34a853);height:100%;width:0;transition:width .4s}
-.tabs{display:flex;gap:8px;margin-bottom:12px}.tab{flex:1;padding:10px 4px;background:#e0e3ea}.tab.active{background:#1a73e8;color:#fff}
-.card{padding:26px 18px;text-align:center;min-height:150px}#card{cursor:pointer}.big{font-size:1.9rem;font-weight:700;margin-bottom:8px}
-#de{font-size:1.4rem;color:#1a73e8;margin-top:14px}#ex{font-style:italic;color:#555;margin-top:10px}.hint{color:#999;font-size:.85rem}.hidden{display:none}
-.row{display:flex;gap:10px;margin-top:12px}button{padding:12px;border:0;border-radius:10px;font-size:1rem;cursor:pointer}.row button{flex:1}
-#btnKnown{background:#34a853;color:#fff}#btnAgain{background:#ea4335;color:#fff}#btnMore,#btnSpeak,.next{background:#e0e3ea}.next{width:100%;margin-top:12px}
-.opts{display:grid;gap:10px;margin-top:14px}.opt{background:#f2f4f8;border:2px solid #d5d9e2}.opt.ok{background:#d7f5df;border-color:#34a853}.opt.bad{background:#fddcd9;border-color:#ea4335}
-.fb{margin-top:10px;font-weight:700;min-height:1.2em}#stats,#status{text-align:center;margin-top:10px;color:#666;font-size:.9rem}
-#toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#1a73e8;color:#fff;padding:12px 20px;border-radius:12px;font-weight:700;z-index:10}
-#grade-row{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 12px}#grade-select{min-width:180px}
+  :root {
+    --primary: #1a73e8;
+    --primary-hover: #1557b0;
+    --success: #34a853;
+    --danger: #ea4335;
+    --bg: #f0f4f8;
+    --card-bg: #ffffff;
+    --text-main: #1f2937;
+    --text-muted: #6b7280;
+    --border-light: #e5e7eb;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text-main);
+    margin: 0;
+    padding: 16px;
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 480px;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 1.5rem;
+    margin: 0 0 12px;
+    color: var(--text-main);
+  }
+
+  /* Klassenauswahl & Richtung */
+  .top-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  #grade-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  #grade-select {
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+
+  #btnDir {
+    padding: 8px 12px;
+    background: #e2e8f0;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  /* HUD & Fortschritt */
+  .hud, .card {
+    background: var(--card-bg);
+    border-radius: 18px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+  }
+
+  .hud {
+    padding: 14px 18px;
+    margin-bottom: 14px;
+  }
+
+  .hudrow {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+
+  .bar {
+    background: var(--border-light);
+    height: 10px;
+    border-radius: 6px;
+    margin-top: 10px;
+    overflow: hidden;
+  }
+
+  #barFill {
+    background: linear-gradient(90deg, #fbbc04, var(--success));
+    height: 100%;
+    width: 0;
+    transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 11px 6px;
+    background: #e2e8f0;
+    color: var(--text-main);
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+
+  .tab.active {
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 4px 10px rgba(26, 115, 232, 0.25);
+  }
+
+  /* Karten & Inhalte */
+  .card {
+    padding: 28px 20px;
+    text-align: center;
+    min-height: 170px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  #card {
+    cursor: pointer;
+    user-select: none;
+  }
+
+  #card:active {
+    transform: scale(0.985);
+  }
+
+  .big {
+    font-size: 1.9rem;
+    font-weight: 800;
+    margin-bottom: 6px;
+    line-height: 1.25;
+  }
+
+  .speak-inline {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  #back {
+    animation: fadeIn 0.25s ease;
+  }
+
+  #de {
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--border-light);
+  }
+
+  #ex {
+    font-style: italic;
+    color: #4b5563;
+    margin-top: 10px;
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+
+  .hint {
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    margin: 6px 0;
+  }
+
+  .hidden { display: none !important; }
+
+  /* Buttons & Optionen */
+  .row {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  button {
+    padding: 13px 14px;
+    border: 0;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.2s, background-color 0.2s;
+  }
+
+  button:active {
+    transform: scale(0.97);
+  }
+
+  button:focus-visible, select:focus-visible {
+    outline: 3px solid rgba(26, 115, 232, 0.5);
+    outline-offset: 2px;
+  }
+
+  .row button { flex: 1; }
+
+  #btnKnown { background: var(--success); color: #fff; }
+  #btnAgain { background: var(--danger); color: #fff; }
+  #btnMore, #btnSpeak, .next { background: #e2e8f0; color: var(--text-main); }
+  #btnSpeak:hover, #btnMore:hover { background: #cbd5e1; }
+  .next { width: 100%; margin-top: 14px; background: var(--primary); color: #fff; }
+
+  .opts {
+    display: grid;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .opt {
+    background: #f8fafc;
+    border: 2px solid #cbd5e1;
+    color: var(--text-main);
+    text-align: center;
+  }
+
+  .opt:hover:not(:disabled) {
+    border-color: var(--primary);
+    background: #eff6ff;
+  }
+
+  .opt.ok {
+    background: #dcfce7;
+    border-color: var(--success);
+    color: #14532d;
+  }
+
+  .opt.bad {
+    background: #fee2e2;
+    border-color: var(--danger);
+    color: #7f1d1d;
+    animation: shake 0.3s ease;
+  }
+
+  .fb {
+    margin-top: 12px;
+    font-weight: 700;
+    min-height: 1.4em;
+  }
+
+  #stats, #status {
+    text-align: center;
+    margin-top: 12px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+
+  .kbd-hint {
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 14px;
+  }
+
+  #toast {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--primary);
+    color: #fff;
+    padding: 12px 22px;
+    border-radius: 12px;
+    font-weight: 700;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+    z-index: 100;
+    animation: slideDown 0.25s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translate(-50%, -12px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
 </style>
 </head>
 <body>
 <div class="app">
-<h1>Englisch Vokabeltrainer</h1>
-<div id="grade-row"><label for="grade-select">Schulklasse</label><select id="grade-select"></select></div>
-<div class="hud"><div class="hudrow"><span>⭐ <span id="points">0</span></span><span>Level <span id="level">1</span></span><span>🔥 <span id="streak">0</span></span></div><div class="bar"><div id="barFill"></div></div></div>
-<div class="tabs"><button class="tab active" data-mode="cards">Karteikarten</button><button class="tab" data-mode="quiz">Quiz</button><button class="tab" data-mode="sent">Sätze</button></div>
-<div id="secCards"><div class="card" id="card"><div class="big" id="en">Lade…</div><div id="back" class="hidden"><div id="de"></div><div id="ex"></div></div><p id="hint" class="hint">Tippe auf die Karte, um die Lösung zu sehen</p></div><div class="row"><button id="btnAgain">Nochmal</button><button id="btnKnown">Gewusst (+5)</button></div><div class="row"><button id="btnSpeak">🔊 Aussprache</button></div></div>
-<div id="secQuiz" class="hidden"><div class="card"><div class="hint">Was heißt das auf Deutsch?</div><div class="big" id="qWord"></div><div class="opts" id="qOpts"></div><div class="fb" id="qFb"></div><button class="next hidden" id="qNext">Weiter ➜</button></div></div>
-<div id="secSent" class="hidden"><div class="card"><div class="hint">Welches Wort fehlt im Satz?</div><div class="big" id="sText" style="font-size:1.3rem"></div><div class="hint" id="sHint"></div><div class="opts" id="sOpts"></div><div class="fb" id="sFb"></div><button class="next hidden" id="sNext">Weiter ➜</button></div></div>
-<div class="row"><button id="btnMore">Neue Wörter laden</button></div><div id="stats"></div><div id="status"></div>
-</div><div id="toast" class="hidden"></div>
-<script src="vocab.js"></script><script src="auto.js"></script><script src="app.js"></script>
+  <h1>Englisch Vokabeltrainer</h1>
+
+  <div class="top-controls">
+    <div id="grade-row">
+      <label for="grade-select">Klasse:</label>
+      <select id="grade-select"></select>
+    </div>
+    <button id="btnDir" title="Abfragerichtung wechseln">EN ➔ DE</button>
+  </div>
+
+  <div class="hud">
+    <div class="hudrow">
+      <span>⭐ <span id="points">0</span></span>
+      <span>Level <span id="level">1</span></span>
+      <span>🔥 <span id="streak">0</span></span>
+    </div>
+    <div class="bar"><div id="barFill"></div></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-mode="cards">Karteikarten</button>
+    <button class="tab" data-mode="quiz">Quiz</button>
+    <button class="tab" data-mode="sent">Sätze</button>
+  </div>
+
+  <!-- Modus 1: Karteikarten -->
+  <div id="secCards">
+    <div class="card" id="card">
+      <div class="big" id="en">Lade…</div>
+      <div id="back" class="hidden">
+        <div id="de"></div>
+        <div id="ex"></div>
+      </div>
+      <p id="hint" class="hint">Tippe auf die Karte, um die Lösung zu sehen</p>
+    </div>
+    <div class="row">
+      <button id="btnAgain">❌ Nochmal</button>
+      <button id="btnKnown">✅ Gewusst (+5)</button>
+    </div>
+    <div class="row">
+      <button id="btnSpeak">🔊 Aussprache</button>
+    </div>
+    <div class="kbd-hint">Tastatur: [Leertaste] Umdrehen • [←] Nochmal • [→] Gewusst • [A] Vorlesen</div>
+  </div>
+
+  <!-- Modus 2: Quiz -->
+  <div id="secQuiz" class="hidden">
+    <div class="card">
+      <div class="hint">Was heißt das auf Deutsch?</div>
+      <div class="big speak-inline" id="qWordWrap" title="Klicken zum Vorlesen">
+        <span id="qWord"></span> <span style="font-size:1.2rem">🔊</span>
+      </div>
+      <div class="opts" id="qOpts"></div>
+      <div class="fb" id="qFb"></div>
+      <button class="next hidden" id="qNext">Weiter ➜</button>
+    </div>
+  </div>
+
+  <!-- Modus 3: Sätze -->
+  <div id="secSent" class="hidden">
+    <div class="card">
+      <div class="hint">Welches Wort fehlt im Satz?</div>
+      <div class="big" id="sText" style="font-size:1.3rem"></div>
+      <div class="hint" id="sHint"></div>
+      <div class="opts" id="sOpts"></div>
+      <div class="fb" id="sFb"></div>
+      <button class="next hidden" id="sNext">Weiter ➜</button>
+    </div>
+  </div>
+
+  <div class="row">
+    <button id="btnMore">🔄 Neue Wörter laden</button>
+  </div>
+  <div id="stats"></div>
+  <div id="status"></div>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<script src="vocab.js"></script>
+<script src="auto.js"></script>
+<script src="app.js"></script>
+<script>
+  // Tastatursteuerung & Zusatz-Interaktionen (kompatibel mit bestehender app.js)
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    const cardsVisible = !document.getElementById('secCards').classList.contains('hidden');
+    if (!cardsVisible) return;
+
+    if (e.code === 'Space') {
+      e.preventDefault();
+      document.getElementById('card').click();
+    } else if (e.code === 'ArrowLeft') {
+      document.getElementById('btnAgain').click();
+    } else if (e.code === 'ArrowRight') {
+      document.getElementById('btnKnown').click();
+    } else if (e.key.toLowerCase() === 'a') {
+      document.getElementById('btnSpeak').click();
+    }
+  });
+
+  // Vorlesen im Quiz per Klick auf das Wort
+  document.getElementById('qWordWrap')?.addEventListener('click', () => {
+    const word = document.getElementById('qWord')?.textContent;
+    if (word && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(word);
+      u.lang = 'en-US';
+      window.speechSynthesis.speak(u);
+    }
+  });
+</script>
 </body>
 </html>
