@@ -1,9 +1,19 @@
 (function () {
   const $ = id => document.getElementById(id);
-  const STATE_KEY = "vocab_state_grade_", KNOWN_KEY = "vocab_known_grade_", DAILY_KEY = "vocab_daily";
+  const STATE_KEY = "vocab_state_grade_", KNOWN_KEY = "vocab_known_grade_", DAILY_KEY = "vocab_daily", THEME_KEY = "vocab_theme";
   const DAILY_GOAL = 10;
   let grade = Number(localStorage.getItem("vocab_grade")) || 5;
   let dir = localStorage.getItem("vocab_dir") || "en-de";
+
+  function getInitialTheme() {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === "dark" || saved === "light") return saved;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  }
+  let theme = getInitialTheme();
+
   let mode = "cards", current = null, currentQuizEn = "", currentWriteWord = null;
   let flipped = false, loading = false, locked = false;
   let reviewQueue = new Array();
@@ -12,6 +22,19 @@
   const deOf = w => w.at(1);
   const exOf = w => w.at(2);
   const grOf = w => w.at(3);
+
+  function applyTheme(nextTheme) {
+    theme = nextTheme === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem(THEME_KEY, theme);
+    if ($("btnTheme")) {
+      $("btnTheme").textContent = theme === "dark" ? "☀️" : "🌙";
+      $("btnTheme").setAttribute(
+        "aria-label",
+        theme === "dark" ? "Hellmodus aktivieren" : "Dark Mode aktivieren"
+      );
+    }
+  }
 
   function todayStr() {
     return new Date().toISOString().slice(0, 10);
@@ -215,6 +238,7 @@
     box.innerHTML = "";
     options.forEach(option => {
       const button = document.createElement("button");
+      button.type = "button";
       button.className = "opt";
       button.textContent = option;
       button.onclick = () => {
@@ -346,35 +370,54 @@
     $("sFb").textContent = "";
     $("sNext").classList.add("hidden");
 
-    const makeWordRegex = word => new RegExp("\\b" + esc(word) + "\\b", "i");
-    const allWords = all();
-    const list = allWords.filter(w => {
-      const ex = exOf(w);
-      const target = enOf(w);
-      return typeof ex === "string" && ex.trim().length > 0 && target && makeWordRegex(target).test(ex);
-    });
+    const exactRegex = word => new RegExp("\\b" + esc(word) + "\\b", "i");
+    const stemRegex = word => {
+      const clean = word.trim();
+      if (clean.length < 4) return null;
+      const stem = clean.replace(/(s|es|ed|ing)$/i, "");
+      if (stem.length < 3) return null;
+      return new RegExp("\\b" + esc(stem) + "[a-z]*\\b", "i");
+    };
 
-    if (!list.length) {
+    const allWords = all();
+    const candidates = allWords
+      .map(w => {
+        const ex = exOf(w);
+        const target = enOf(w);
+        if (typeof ex !== "string" || !ex.trim() || !target) return null;
+        if (exactRegex(target).test(ex)) {
+          return { word: w, ex, matcher: exactRegex(target) };
+        }
+        const sRe = stemRegex(target);
+        if (sRe && sRe.test(ex)) {
+          return { word: w, ex, matcher: sRe };
+        }
+        return null;
+      })
+      .filter(Boolean);
+
+    if (!candidates.length) {
       $("sText").textContent = "Noch keine passenden Beispielsätze.";
       $("sHint").textContent = "Tipp: Wechsle die Klasse oder lade neue Wörter.";
       $("sOpts").innerHTML = "";
       return;
     }
 
-    const reviewMatches = list.filter(x =>
-      reviewQueue.some(r => enOf(r).toLowerCase() === enOf(x).toLowerCase())
+    const reviewMatches = candidates.filter(c =>
+      reviewQueue.some(r => enOf(r).toLowerCase() === enOf(c.word).toLowerCase())
     );
-    const word = (reviewMatches.length > 0 && Math.random() < 0.4) ? rnd(reviewMatches) : rnd(list);
-    const re = makeWordRegex(enOf(word));
+    const chosen = (reviewMatches.length > 0 && Math.random() < 0.4)
+      ? rnd(reviewMatches)
+      : rnd(candidates);
 
-    $("sText").textContent = exOf(word).replace(re, "_____");
-    $("sHint").textContent = "Tipp: " + deOf(word);
+    $("sText").textContent = chosen.ex.replace(chosen.matcher, "_____");
+    $("sHint").textContent = "Tipp: " + deOf(chosen.word);
 
     const wrongPool = shuffle(
-      allWords.filter(x => enOf(x).toLowerCase() !== enOf(word).toLowerCase())
+      allWords.filter(x => enOf(x).toLowerCase() !== enOf(chosen.word).toLowerCase())
     );
     const wrong = [];
-    const seen = new Set([enOf(word).toLowerCase()]);
+    const seen = new Set([enOf(chosen.word).toLowerCase()]);
     for (const item of wrongPool) {
       const cand = enOf(item);
       const key = cand.toLowerCase();
@@ -387,12 +430,12 @@
 
     fillOptions(
       $("sOpts"),
-      shuffle([enOf(word)].concat(wrong)),
-      enOf(word),
+      shuffle([enOf(chosen.word)].concat(wrong)),
+      enOf(chosen.word),
       $("sFb"),
       $("sNext"),
       15,
-      word
+      chosen.word
     );
   }
 
@@ -441,6 +484,14 @@
     hud();
     setMode(mode);
   };
+
+  applyTheme(theme);
+  if ($("btnTheme")) {
+    $("btnTheme").onclick = () => {
+      applyTheme(theme === "dark" ? "light" : "dark");
+      toast(theme === "dark" ? "🌙 Dark Mode aktiviert" : "☀️ Hellmodus aktiviert");
+    };
+  }
 
   const btnDir = $("btnDir");
   if (btnDir) {
